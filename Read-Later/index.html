@@ -808,15 +808,22 @@
         .replace(/'/g, "&#39;");
     }
 
-    function setStatus(text) {
+    function setStatus(text, spinning = false) {
       if (!text) {
         syncStatus.innerHTML = "";
         return;
       }
-      syncStatus.innerHTML = `<span>${esc(text)}</span>`;
+      syncStatus.innerHTML = spinning
+        ? `<span class="pulse-dot"></span><span>${esc(text)}</span>`
+        : `<span>${esc(text)}</span>`;
     }
 
     function updateStatus() {
+      const preparing = fetchingIds.size;
+      if (preparing) {
+        setStatus(preparing > 1 ? `Preparing ${preparing} items` : "Preparing item", true);
+        return;
+      }
       const total = items.length;
       const unread = items.filter(i => !i.read).length;
       if (!total) setStatus("");
@@ -1099,6 +1106,8 @@
       }
       renderFeed(false);
       updateStatus();
+      // Start fetching the reader text right away, so it is ready later.
+      prepareItem(item);
       return { ok: true, item };
     }
 
@@ -1287,12 +1296,51 @@
       el.innerHTML = text ? `<span class="pulse-dot"></span><span>${esc(text)}</span>` : "";
     }
 
-    async function loadFullText(item) {
-      if (!item.url || item.type === "video" || item.type === "note") return;
-      if (item.fullHtml || fetchingIds.has(item.id)) return;
+    const FETCH_CONCURRENCY = 2;
+    const fetchQueue = [];
+    let activeFetches = 0;
 
+    function needsFullText(item) {
+      return item && item.type === "article" && item.url && !item.fullHtml;
+    }
+
+    function prepareItem(item) {
+      if (!item) return;
+      if (needsFullText(item)) queueFullText(item);
+      else if (item.type === "video" && item.titleDerived) loadVideoTitle(item);
+    }
+
+    function queueFullText(item) {
+      if (!needsFullText(item) || fetchingIds.has(item.id)) return;
       fetchingIds.add(item.id);
-      setReaderStatus("Fetching the full story");
+      fetchQueue.push(item.id);
+      renderFeed(false);
+      pumpFetchQueue();
+    }
+
+    function pumpFetchQueue() {
+      while (activeFetches < FETCH_CONCURRENCY && fetchQueue.length) {
+        const id = fetchQueue.shift();
+        const item = items.find(i => i.id === id);
+        if (!item) {
+          fetchingIds.delete(id);
+          continue;
+        }
+        activeFetches += 1;
+        runFullTextFetch(item).finally(() => {
+          activeFetches -= 1;
+          fetchingIds.delete(item.id);
+          pumpFetchQueue();
+          renderFeed(false);
+          updateStatus();
+        });
+      }
+      updateStatus();
+    }
+
+    async function runFullTextFetch(item) {
+      item.fullError = "";
+      if (currentItem && currentItem.id === item.id) setReaderStatus("Fetching the full story");
 
       try {
         const opts = { headers: { "X-No-Cache": "true" } };
@@ -1313,14 +1361,16 @@
 
         const html = markdownToHtml(markdown, { title: jinaTitle || item.title });
         if (stripTags(html).length < 120) throw new Error("short text");
+        if (!items.some(i => i.id === item.id)) return;  // removed while fetching
 
         item.fullHtml = html;
         item.fullFetchedAt = Date.now();
+        item.fullError = "";
         if (jinaTitle && (item.titleDerived || !item.title)) {
           item.title = jinaTitle;
           item.titleDerived = false;
         }
-        await dbPut(item);
+        await dbPut(item).catch(() => {});
         renderFeed(false);
 
         if (currentItem && currentItem.id === item.id) {
@@ -1332,6 +1382,8 @@
           setReaderStatus("");
         }
       } catch (err) {
+        item.fullError = (err && err.message) || "failed";
+        renderFeed(false);
         if (currentItem && currentItem.id === item.id) {
           setReaderStatus("");
           const body = document.getElementById("reader-body");
@@ -1342,9 +1394,12 @@
             : "The full story did not load. Open the original with the arrow at the top.";
           body.appendChild(note);
         }
-      } finally {
-        fetchingIds.delete(item.id);
       }
+    }
+
+    function loadFullText(item) {
+      if (!needsFullText(item)) return;
+      queueFullText(item);
     }
 
     // ---- Video embeds -------------------------------------------------------
@@ -1473,13 +1528,18 @@
 
     function rowHtml(item) {
       const glyph = item.type === "video" ? `<svg class="row-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>` : "";
+      const bits = [
+        `<span class="src-tag">${esc(item.platform)}</span>`,
+        `<span>·</span>`,
+        `<span>${esc(formatTime(item.savedAt))}</span>`
+      ];
+      if (item.type === "article" && item.url && !item.fullHtml) {
+        if (fetchingIds.has(item.id)) bits.push(`<span>·</span><span>Preparing</span>`);
+        else if (item.fullError) bits.push(`<span>·</span><span>Full text unavailable</span>`);
+      }
       return `
         <div class="story-headline">${glyph}${esc(item.title)}</div>
-        <div class="story-meta">
-          <span class="src-tag">${esc(item.platform)}</span>
-          <span>·</span>
-          <span>${esc(formatTime(item.savedAt))}</span>
-        </div>
+        <div class="story-meta">${bits.join("")}</div>
       `;
     }
 
@@ -1528,11 +1588,13 @@
         }
         if (item.fullHtml) {
           body.innerHTML = item.fullHtml;
-        } else if (item.type === "article") {
-          body.innerHTML = "";
         } else {
           body.innerHTML = "";
         }
+      }
+
+      if (item.type === "article" && !item.fullHtml && fetchingIds.has(item.id)) {
+        setReaderStatus("Fetching the full story");
       }
 
       updateListenButton();
@@ -1996,6 +2058,9 @@
       updateStatus();
       renderFeed(false);
 
+      // Fetch reader text for any saved article that does not have it yet.
+      items.forEach(item => prepareItem(item));
+
       filterMenu.addEventListener("click", event => {
         const btn = event.target.closest("[data-tab]");
         if (btn) chooseTab(btn.dataset.tab);
@@ -2034,6 +2099,11 @@
           const result = await saveShared(again);
           if (result.ok) flashToast(result.duplicate ? "Already in your list" : "Saved to Read Later");
         }
+      });
+
+      // Try again for saved items that are still missing their full text.
+      window.addEventListener("online", () => {
+        items.forEach(item => prepareItem(item));
       });
 
       // The phone's back button: leave the reader first, then the app.

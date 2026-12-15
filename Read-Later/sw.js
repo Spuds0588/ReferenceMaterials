@@ -1,5 +1,5 @@
 /* Read Later service worker: offline shell, page fetches never cached here. */
-const CACHE_VERSION = "read-later-v1";
+const CACHE_VERSION = "read-later-v2";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
