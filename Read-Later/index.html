@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Read Later</title>
+  <meta name="description" content="Save articles, videos and notes from any app. Read or watch them later in a quiet, plain-text reader.">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="icons/favicon-32.png" sizes="32x32">
+  <link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Read Later">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css">
+  <style>
+    /* Masthead font: Abril Fatface (SIL Open Font License, see fonts/OFL.txt). */
+    @font-face {
+      font-family: "Masthead Book";
+      src: url("fonts/abril-fatface-latin.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bulma-body-background-color: #000000;
+      --bulma-body-color: #f2f2f2;
+      --bulma-scheme-main: #000000;
+      --bulma-text: #f2f2f2;
+      --bulma-text-strong: #ffffff;
+      --bulma-border: #262626;
+    }
+
+    html, body {
+      background-color: #000000;
+      color: #f2f2f2;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+      overflow-wrap: break-word;
+    }
+
+    /* Netlify adds a "Powered by Netlify" badge to free projects. Hide it. */
+    #nl-badge-frame,
+    #nl-hud-frame {
+      display: none !important;
+      visibility: hidden !important;
+    }
+
+    /* Keep text clear of rounded corners and notches on a phone screen. */
+    body {
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+      padding-bottom: max(3rem, env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      background: #000000;
+      border-bottom: 2px solid #ffffff;
+      margin-left: calc(-1 * max(1rem, env(safe-area-inset-left)));
+      margin-right: calc(-1 * max(1rem, env(safe-area-inset-right)));
+      padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.55rem max(1rem, env(safe-area-inset-left));
+      margin-bottom: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+      display: block;
+      color: #ffffff;
+      /* Sit on the heading's letters, not the middle of the whole block. */
+      transform: translateY(-6px);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .site-title {
+      font-family: "Masthead Book", "Bookman Old Style", Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: 1.35rem;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .sync-badge {
+      font-size: 0.7rem;
+      color: #888888;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 0.85rem;
+      line-height: 1.1;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      animation: pulse 1s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex: 0 0 auto;
+    }
+
+    /* Filter menu, in the header */
+    .menu-wrap {
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid #4d4d4d;
+      border-radius: 999px;
+      padding: 0.35rem 0.65rem;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .menu-btn:hover,
+    .menu-btn[aria-expanded="true"] {
+      border-color: #ffffff;
+    }
+
+    .menu-btn svg {
+      width: 11px;
+      height: 11px;
+      display: block;
+      transition: transform 0.15s ease;
+    }
+
+    .menu-btn[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    .menu-btn.icon-only {
+      padding: 0.35rem 0.45rem;
+    }
+
+    .menu-btn.icon-only svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .source-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      min-width: 11rem;
+      background: #0a0a0a;
+      border: 1px solid #383838;
+      border-radius: 0.5rem;
+      padding: 0.25rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+      z-index: 30;
+    }
+
+    .source-menu[hidden] {
+      display: none;
+    }
+
+    .source-menu button {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: transparent;
+      border: 0;
+      color: #e6e6e6;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: left;
+      padding: 0.5rem 0.6rem;
+      border-radius: 0.35rem;
+      cursor: pointer;
+    }
+
+    .source-menu button:hover {
+      background: #1c1c1c;
+      color: #ffffff;
+    }
+
+    .source-menu button.active {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    /* Small form for adding a link by hand (desktop, or when share is not there). */
+    .add-panel {
+      background: #0a0a0a;
+      border: 1px solid #383838;
+      border-radius: 0.5rem;
+      padding: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .add-panel[hidden] {
+      display: none;
+    }
+
+    .add-panel form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .add-panel input {
+      width: 100%;
+      background: #000000;
+      color: #f2f2f2;
+      border: 1px solid #4d4d4d;
+      border-radius: 0.35rem;
+      padding: 0.5rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .add-panel input::placeholder {
+      color: #7a7a7a;
+    }
+
+    .add-panel input:focus {
+      outline: none;
+      border-color: #ffffff;
+    }
+
+    .add-panel .btn-mono {
+      align-self: flex-end;
+    }
+
+    /* Saved List */
+    .day-header {
+      margin: 1.6rem 0 0.2rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 1px solid #2e2e2e;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9a9a9a;
+    }
+
+    .day-header:first-child {
+      margin-top: 0.7rem;
+    }
+
+    .story-row {
+      padding: 0.95rem 0;
+      border-bottom: 1px solid #222222;
+      cursor: pointer;
+    }
+
+    .story-row:hover .story-headline {
+      text-decoration: underline;
+    }
+
+    .story-row:focus-visible {
+      outline: 1px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .story-headline {
+      font-weight: 600;
+      font-size: 1.05rem;
+      line-height: 1.35;
+      color: #ffffff;
+      margin-bottom: 0.25rem;
+    }
+
+    .story-row.read .story-headline {
+      color: #9a9a9a;
+      font-weight: 500;
+    }
+
+    .story-row.read .src-tag {
+      color: #8c8c8c;
+      border-color: #333333;
+    }
+
+    .row-glyph {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      vertical-align: -1px;
+      margin-right: 5px;
+      color: #9a9a9a;
+    }
+
+    .story-meta {
+      font-size: 0.8rem;
+      color: #8c8c8c;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .src-tag {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #d9d9d9;
+      border: 1px solid #3a3a3a;
+      border-radius: 3px;
+      padding: 1px 4px;
+    }
+
+    .empty-note {
+      color: #8c8c8c;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      padding: 1.25rem 0;
+    }
+
+    /* Minimalist Dark B&W Skeleton Loader */
+    .skeleton-row {
+      padding: 1rem 0;
+      border-bottom: 1px solid #222222;
+    }
+
+    .skel-bar {
+      background: linear-gradient(90deg, #161616 25%, #262626 50%, #161616 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+      border-radius: 3px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Reader View */
+    #reader-view {
+      display: none;
+    }
+
+    .reader-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #000000;
+      padding-top: max(0.6rem, env(safe-area-inset-top));
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid #262626;
+    }
+
+    .btn-mono {
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid #ffffff;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-mono:hover {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 32px;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .btn-icon svg {
+      width: 17px;
+      height: 17px;
+      display: block;
+      pointer-events: none;
+    }
+
+    .article-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #ffffff;
+      margin-bottom: 0.4rem;
+    }
+
+    .shared-note {
+      margin-top: 1rem;
+      padding: 0.65rem 0.9rem;
+      border-left: 2px solid #ffffff;
+      background: #0d0d0d;
+      color: #e6e6e6;
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+
+    .shared-note[hidden] {
+      display: none;
+    }
+
+    .shared-note p {
+      margin: 0 0 0.6rem;
+    }
+
+    .shared-note p:last-child {
+      margin-bottom: 0;
+    }
+
+    .video-frame {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      background: #0a0a0a;
+      border: 1px solid #262626;
+      margin-top: 1rem;
+      overflow: hidden;
+    }
+
+    .video-frame iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .direct-video {
+      display: block;
+      width: 100%;
+      max-height: 70vh;
+      margin-top: 1rem;
+      background: #000000;
+      border: 1px solid #262626;
+    }
+
+    .video-open {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 1rem;
+      padding: 0.8rem 0.9rem;
+      border: 1px solid #4d4d4d;
+      border-radius: 0.5rem;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .video-open:hover {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .video-open svg {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+    }
+
+    .article-body {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.08rem;
+      line-height: 1.7;
+      color: #e6e6e6;
+      margin-top: 1.25rem;
+    }
+
+    .article-body p {
+      margin-bottom: 1.15rem;
+    }
+
+    .article-body a {
+      color: #ffffff;
+      text-decoration: underline;
+      overflow-wrap: anywhere;
+    }
+
+    .article-body h1,
+    .article-body h2,
+    .article-body h3,
+    .article-body h4 {
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 1.6rem 0 0.75rem;
+    }
+
+    .article-body ul,
+    .article-body ol {
+      margin: 0 0 1.15rem 1.25rem;
+      list-style: disc;
+    }
+
+    .article-body li {
+      margin-bottom: 0.5rem;
+    }
+
+    .article-body blockquote {
+      border-left: 2px solid #4d4d4d;
+      padding-left: 0.9rem;
+      color: #bdbdbd;
+      margin-bottom: 1.15rem;
+    }
+
+    .feed-note {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #8c8c8c;
+      border-top: 1px solid #262626;
+      padding-top: 0.85rem;
+      margin-top: 1.5rem;
+    }
+
+    /* A small floating notice, so showing it never moves the story text. */
+    .reader-status,
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(1.1rem + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      max-width: min(90vw, 420px);
+      z-index: 45;
+      background: #121212;
+      border: 1px solid #3a3a3a;
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: #e6e6e6;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .reader-status:empty,
+    #toast:empty {
+      display: none;
+    }
+
+    /* Story text arriving later fades in instead of popping. */
+    .article-body {
+      transition: opacity 180ms ease-in;
+    }
+
+    .article-body.swapping {
+      opacity: 0.2;
+    }
+
+    @keyframes fadeInBlock {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .article-body .full-text-new {
+      animation: fadeInBlock 240ms ease-out;
+    }
+
+    /* Back-to-top button for the list. Hidden until the list scrolls down,
+       and kept inside the 640px reading column on wide screens. */
+    .to-top {
+      position: fixed;
+      right: max(1rem, env(safe-area-inset-right), calc((100vw - 640px) / 2 + 1rem));
+      bottom: calc(1.25rem + env(safe-area-inset-bottom));
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid #4d4d4d;
+      border-radius: 50%;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease, border-color 120ms ease;
+    }
+
+    .to-top.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .to-top:hover,
+    .to-top:focus-visible {
+      border-color: #ffffff;
+    }
+
+    .to-top svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .to-top {
+        transition: none;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <header class="site-header" id="site-header">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d="M6 2h12a2 2 0 0 1 2 2v18l-8-4.5L4 22V4a2 2 0 0 1 2-2Z"/>
+      </svg>
+      <div class="brand-text">
+        <span class="site-title">Read Later</span>
+        <span id="sync-status" class="sync-badge"></span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="add-btn" class="menu-btn icon-only" type="button" onclick="toggleAddPanel()"
+              aria-label="Add a link" title="Add a link" aria-expanded="false" aria-controls="add-panel"></button>
+      <div class="menu-wrap">
+        <button id="menu-btn" class="menu-btn" type="button" onclick="toggleFilterMenu(event)"
+                aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu">
+          <span id="menu-label">All</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="filter-menu" class="source-menu" role="menu" aria-label="Filter saved items" hidden></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="add-panel" class="add-panel" hidden>
+    <form id="add-form">
+      <input id="add-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a link">
+      <input id="add-note" type="text" autocomplete="off" placeholder="Note (optional)">
+      <button class="btn-mono" type="submit">Save</button>
+    </form>
+  </div>
+
+  <!-- Saved List View -->
+  <main id="list-view">
+    <div id="skeleton-container">
+      <div class="skeleton-row"><div class="skel-bar mb-2" style="height:18px; width:88%;"></div><div class="skel-bar" style="height:12px; width:40%;"></div></div>
+      <div class="skeleton-row"><div class="skel-bar mb-2" style="height:18px; width:94%;"></div><div class="skel-bar" style="height:12px; width:35%;"></div></div>
+      <div class="skeleton-row"><div class="skel-bar mb-2" style="height:18px; width:78%;"></div><div class="skel-bar" style="height:12px; width:45%;"></div></div>
+      <div class="skeleton-row"><div class="skel-bar mb-2" style="height:18px; width:91%;"></div><div class="skel-bar" style="height:12px; width:30%;"></div></div>
+    </div>
+    <div id="feed-container"></div>
+  </main>
+
+  <button id="to-top-btn" class="to-top" type="button" onclick="scrollToTop()"
+          aria-label="Back to top" title="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+  </button>
+
+  <!-- Reader View -->
+  <article id="reader-view">
+    <div class="reader-toolbar">
+      <button class="btn-mono" onclick="closeArticle()">&larr; Back</button>
+      <div class="toolbar-right">
+        <button id="listen-btn" class="btn-mono btn-icon" onclick="toggleListen()" aria-label="Read aloud" title="Read aloud"></button>
+        <button id="share-btn" class="btn-mono btn-icon" onclick="shareItem()" aria-label="Share this item" title="Share this item"></button>
+        <button id="delete-btn" class="btn-mono btn-icon" onclick="deleteCurrent()" aria-label="Remove this item" title="Remove this item"></button>
+        <a id="source-link" class="btn-mono btn-icon" href="#" target="_blank" rel="noopener" aria-label="Open the original" title="Open the original"></a>
+      </div>
+    </div>
+    <h1 id="reader-title" class="article-title"></h1>
+    <div id="reader-meta" class="story-meta"></div>
+    <div id="reader-video"></div>
+    <div id="reader-note" class="shared-note" hidden></div>
+    <div id="reader-status" class="reader-status"></div>
+    <div id="reader-body" class="article-body"></div>
+  </article>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // Netlify injects a "Powered by Netlify" badge into the page. Remove it so it
+    // never sits on top of the app. The CSS above hides it on first paint.
+    (function removeNetlifyBadge() {
+      const strip = () => {
+        const frame = document.getElementById("nl-badge-frame");
+        const hud = document.getElementById("nl-hud-frame");
+        if (frame) frame.remove();
+        if (hud) hud.remove();
+      };
+      strip();
+      new MutationObserver(strip).observe(document.documentElement, { childList: true, subtree: true });
+    })();
+
+    // ---- Filters ------------------------------------------------------------
+    const FILTERS = [
+      { id: "all", label: "All" },
+      { id: "unread", label: "Unread" },
+      { id: "article", label: "Articles" },
+      { id: "video", label: "Videos" },
+      { id: "read", label: "Read" }
+    ];
+
+    const READER_SERVICE = "https://r.jina.ai/";
+
+    let items = [];              // all saved items, newest first
+    let activeFilter = "all";
+    let currentItem = null;      // item open in the reader
+    let feedScrollY = 0;         // where the list was when an item was opened
+    const fetchingIds = new Set();
+
+    const syncStatus = document.getElementById("sync-status");
+    const skeletonEl = document.getElementById("skeleton-container");
+    const feedEl = document.getElementById("feed-container");
+    const headerEl = document.getElementById("site-header");
+    const addPanel = document.getElementById("add-panel");
+    const addBtn = document.getElementById("add-btn");
+    const menuBtn = document.getElementById("menu-btn");
+    const menuLabel = document.getElementById("menu-label");
+    const filterMenu = document.getElementById("filter-menu");
+    const toTopBtn = document.getElementById("to-top-btn");
+    const toastEl = document.getElementById("toast");
+    const TO_TOP_AT = 600; // px scrolled before the button shows
+
+    // ---- Icons --------------------------------------------------------------
+    const SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    const ICON_SPEAKER = SVG_OPEN + '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+    const ICON_STOP = SVG_OPEN + '<rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    const ICON_SHARE = SVG_OPEN + '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4"/><path d="M15.4 6.5l-6.8 4"/></svg>';
+    const ICON_EXTERNAL = SVG_OPEN + '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>';
+    const ICON_TRASH = SVG_OPEN + '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+    const ICON_PLUS = SVG_OPEN + '<path d="M12 5v14M5 12h14"/></svg>';
+    const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    const ICON_PLAY_LINE = SVG_OPEN + '<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4V8Z"/></svg>';
+
+    // ---- Helpers ------------------------------------------------------------
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function setStatus(text) {
+      if (!text) {
+        syncStatus.innerHTML = "";
+        return;
+      }
+      syncStatus.innerHTML = `<span>${esc(text)}</span>`;
+    }
+
+    function updateStatus() {
+      const total = items.length;
+      const unread = items.filter(i => !i.read).length;
+      if (!total) setStatus("");
+      else if (unread) setStatus(`${unread} unread`);
+      else setStatus("All read");
+    }
+
+    function flashToast(text, ms) {
+      toastEl.innerHTML = `<span>${esc(text)}</span>`;
+      const mine = text;
+      setTimeout(() => {
+        if (toastEl.textContent.trim() === mine) toastEl.innerHTML = "";
+      }, ms || 2300);
+    }
+
+    function formatTime(ms) {
+      const d = new Date(ms);
+      if (isNaN(d)) return "";
+      return d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+
+    function dayKey(ms) {
+      const d = new Date(ms);
+      return isNaN(d) ? "no-date" : d.toDateString();
+    }
+
+    function dayLabel(ms) {
+      const d = new Date(ms);
+      if (isNaN(d)) return "No date";
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const that = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const days = Math.round((today - that) / 86400000);
+
+      if (days === 0) return "Today";
+      if (days === 1) return "Yesterday";
+
+      const sameYear = d.getFullYear() === now.getFullYear();
+      return d.toLocaleDateString([], sameYear
+        ? { weekday: "long", month: "long", day: "numeric" }
+        : { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    }
+
+    function stripTags(str) {
+      const doc = new DOMParser().parseFromString(String(str || ""), "text/html");
+      return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+    }
+
+    function textToHtml(text) {
+      const blocks = String(text || "")
+        .replace(/\r/g, "")
+        .split(/\n{2,}/)
+        .map(b => b.trim())
+        .filter(Boolean);
+      if (!blocks.length) return "";
+      return blocks.map(b => {
+        const lines = b.split("\n").map(esc).join("<br>");
+        return `<p>${lines}</p>`;
+      }).join("");
+    }
+
+    // ---- Link parsing -------------------------------------------------------
+    function extractUrl(text) {
+      const m = String(text || "").match(/https?:\/\/[^\s<>"']+/i);
+      if (!m) return "";
+      return m[0].replace(/[),.;:!?\]}]+$/, "");
+    }
+
+    function hostOf(url) {
+      try {
+        return new URL(url).hostname.replace(/^www\./i, "").toLowerCase();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    const PLATFORMS = [
+      { test: /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i, name: "YouTube", video: true },
+      { test: /(^|\.)vimeo\.com$/i, name: "Vimeo", video: true },
+      { test: /(^|\.)(dailymotion\.com|dai\.ly)$/i, name: "Dailymotion", video: true },
+      { test: /(^|\.)tiktok\.com$/i, name: "TikTok", video: true },
+      { test: /(^|\.)instagram\.com$/i, name: "Instagram", video: false },
+      { test: /(^|\.)(twitter\.com|x\.com)$/i, name: "X", video: false },
+      { test: /(^|\.)reddit\.com$/i, name: "Reddit", video: false },
+      { test: /(^|\.)facebook\.com$/i, name: "Facebook", video: false },
+      { test: /(^|\.)news\.ycombinator\.com$/i, name: "Hacker News", video: false }
+    ];
+
+    function platformFor(url) {
+      const host = hostOf(url);
+      const known = PLATFORMS.find(p => p.test.test(host));
+      if (known) return { name: known.name, video: known.video };
+      return { name: host || "Link", video: false };
+    }
+
+    function makeDefaultTitle(url, platform) {
+      const host = hostOf(url);
+      const info = platform || platformFor(url);
+      if (info.video) return `${info.name} video`;
+      try {
+        const u = new URL(url);
+        const segs = u.pathname.split("/").filter(Boolean);
+        const last = segs.length ? decodeURIComponent(segs[segs.length - 1]) : "";
+        const pretty = last.replace(/\.(html?|php|aspx?)$/i, "").replace(/[-_+]+/g, " ").trim();
+        if (pretty.length >= 8 && /[a-z]{2,}/i.test(pretty) && !/^(watch|index|default)$/i.test(pretty)) {
+          return pretty.slice(0, 120);
+        }
+      } catch (e) {}
+      return host || "Saved link";
+    }
+
+    function makeNoteTitle(text) {
+      const flat = String(text || "").replace(/\s+/g, " ").trim();
+      if (!flat) return "Note";
+      return flat.length > 70 ? flat.slice(0, 67).trimEnd() + "…" : flat;
+    }
+
+    function parseShare(payload) {
+      const rawUrl = String(payload.url || "").trim();
+      let text = String(payload.text || "").trim();
+      let title = String(payload.title || "").trim();
+      let url = "";
+
+      if (/^https?:\/\//i.test(rawUrl)) url = rawUrl;
+      else if (rawUrl && /^[\w-]+(\.[\w-]+)+([\/?#].*)?$/i.test(rawUrl)) url = "https://" + rawUrl;
+
+      if (!url) url = extractUrl(text) || extractUrl(title);
+      if (!url && payload.title && /^https?:\/\//i.test(title)) url = title;
+
+      if (url) {
+        // Android often puts the title in "text" too, with or without the link.
+        const bare = url.replace(/^https?:\/\//i, "");
+        [text, title].forEach((value, i) => {
+          const cleaned = value
+            .replace(url, " ")
+            .replace(bare, " ")
+            .replace(/^[\s\-–—:|]+|[\s\-–—:|]+$/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+          if (i === 0) text = cleaned; else title = cleaned;
+        });
+      }
+
+      if (title && (/^https?:\/\//i.test(title) || extractUrl(title) === title)) title = "";
+      if (text && title && text.toLowerCase() === title.toLowerCase()) text = "";
+
+      if (!url) {
+        const body = text || title;
+        if (!body) return null;
+        return {
+          url: "",
+          title: makeNoteTitle(body),
+          text: body,
+          type: "note",
+          platform: "Note",
+          site: "",
+          titleDerived: true
+        };
+      }
+
+      const info = platformFor(url);
+      const isDirectVideo = /\.(mp4|webm|ogv|mov)(\?|$)/i.test(url);
+      const type = info.video || isDirectVideo ? "video" : "article";
+      let titleDerived = false;
+
+      // Some apps put the page title in "text" and leave "title" empty.
+      if (!title && text && text.length <= 160) {
+        title = text;
+        text = "";
+      }
+      if (!title) {
+        title = makeDefaultTitle(url, info);
+        titleDerived = true;
+      }
+
+      return {
+        url,
+        title,
+        text,
+        type,
+        platform: info.name,
+        site: hostOf(url),
+        titleDerived
+      };
+    }
+
+    // ---- IndexedDB storage --------------------------------------------------
+    const DB_NAME = "read_later_db";
+    const DB_VERSION = 1;
+    const STORE_NAME = "items";
+    let dbPromise = null;
+
+    function openDb() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("no indexedDB"));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+
+    async function dbGetAll() {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPut(item) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbDelete(id) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ---- Saving shared content ---------------------------------------------
+    function readShareParams() {
+      const p = new URLSearchParams(location.search);
+      const title = p.get("title") || "";
+      const text = p.get("text") || "";
+      const url = p.get("url") || "";
+      if (!title && !text && !url) return null;
+      return { title, text, url };
+    }
+
+    async function saveShared(payload) {
+      const parsed = parseShare(payload);
+      if (!parsed) return { ok: false };
+
+      const existing = parsed.url
+        ? items.find(i => i.url === parsed.url)
+        : items.find(i => i.type === "note" && i.text === parsed.text);
+
+      if (existing) return { ok: true, duplicate: true, item: existing };
+
+      const item = Object.assign({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        savedAt: Date.now(),
+        read: false,
+        fullHtml: "",
+        fullFetchedAt: 0
+      }, parsed);
+
+      items.unshift(item);
+      items.sort((a, b) => b.savedAt - a.savedAt);
+      try {
+        await dbPut(item);
+      } catch (e) {
+        items = items.filter(i => i.id !== item.id);
+        flashToast("Could not save this item");
+        return { ok: false };
+      }
+      renderFeed(false);
+      updateStatus();
+      return { ok: true, item };
+    }
+
+    // ---- Full story text ----------------------------------------------------
+    // r.jina.ai returns the readable text of a page, so the reader can show
+    // the whole story without leaving the app.
+    const NOISE_LINE = [
+      /^sponsor message$/i,
+      /^advertisement$/i,
+      /^accessibility links?$/i,
+      /^skip to main content$/i,
+      /^keyboard shortcuts/i,
+      /^play live radio/i,
+      /^help center$/i,
+      /^site map$/i,
+      /^support (npr|independent|our|us)/i,
+      /^to continue reading/i,
+      /^become a member$/i,
+      /^membership$/i,
+      /^more:?$/i,
+      /^related( articles| stories)?:?$/i,
+      /^share( this)?( story| article)?$/i,
+      /^follow (us|npr)/i,
+      /^©/,
+      /^copyright/i,
+      /^read more$/i,
+      /^listen$/i,
+      /^follow topics/i,
+      /^read the full story at/i,
+      /^this article is for/i,
+      /^already a member/i,
+      /^sign in( to continue)?$/i,
+      /^sign up( for free)?$/i,
+      /^join (now|housingwire)/i
+    ];
+
+    const SALES_PHRASES = [
+      /this article is for [^.\n]{0,40}members?/gi,
+      /to continue reading,?\s*sign in,?\s*create a free account or become a member/gi,
+      /already a member\??\s*sign in/gi,
+      /sign in to continue( reading)?/gi,
+      /become a member( today)?/gi,
+      /subscribe (now|today)/gi,
+      /sign up for (free|housingwire)/gi,
+      /(really )?enjoy(ing)? this (story|article)\??\s*(sign up|subscribe)[^.]*\.?/gi
+    ];
+
+    function stripSalesCopy(text) {
+      let out = String(text || "");
+      SALES_PHRASES.forEach(re => {
+        out = out.replace(re, " ");
+      });
+      return out.replace(/\s{2,}/g, " ").trim();
+    }
+
+    const STOP_LINE = [
+      /^most popular$/i,
+      /^the verge daily$/i,
+      /^advertiser content/i,
+      /recaptcha/i,
+      /^sign up$/i,
+      /^follow$/i,
+      /^posts from this topic/i
+    ];
+
+    function inlineMd(text) {
+      let out = esc(text);
+      out = out.replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+      out = out.replace(/\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (match, label, url) => {
+        const clean = url.replace(/"/g, "%22");
+        const body = label.trim() ? label : clean;
+        return `<a href="${clean}" target="_blank" rel="noopener">${body}</a>`;
+      });
+      out = out.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+      out = out.replace(/\*\*([^*]+)\*\*/g, "$1");
+      out = out.replace(/__([^_]+)__/g, "$1");
+      out = out.replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1$2");
+      out = out.replace(/`([^`]+)`/g, "$1");
+      return out.trim();
+    }
+
+    function markdownToHtml(markdown, item) {
+      const lines = String(markdown || "").replace(/\r/g, "").split("\n");
+      const blocks = [];
+      const titleKey = (item?.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      let list = null;
+      let quote = [];
+
+      const flushList = () => {
+        if (list && list.items.length) blocks.push(list);
+        list = null;
+      };
+      const flushQuote = () => {
+        if (quote.length) {
+          blocks.push({ type: "blockquote", text: quote.join(" ") });
+          quote = [];
+        }
+      };
+
+      let stopped = false;
+
+      lines.forEach(raw => {
+        if (stopped) return;
+
+        const line = stripSalesCopy(raw.trim());
+        if (!line) {
+          flushQuote();
+          return;
+        }
+
+        if (STOP_LINE.some(re => re.test(line.replace(/[*_`#>\[\]]/g, "").trim()))) {
+          stopped = true;
+          flushList();
+          flushQuote();
+          return;
+        }
+        if (/^!\[/.test(line)) return;
+        if (/^[-*_]{3,}$/.test(line)) {
+          flushList();
+          flushQuote();
+          return;
+        }
+        if (/^\|/.test(line)) return;
+
+        const plain = line
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+          .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+          .replace(/[*_`#>]/g, "")
+          .trim();
+
+        if (!plain) return;
+        if (plain.length < 220 && NOISE_LINE.some(re => re.test(plain))) return;
+        if (plain.length < 220 && /newsletter/i.test(plain)) return;
+        if (/^\[[^\]]*\]\([^)]*\)$/.test(line)) return;
+
+        const heading = line.match(/^(#{1,6})\s+(.*)$/);
+        if (heading) {
+          flushList();
+          flushQuote();
+          const text = heading[2].replace(/[*_]/g, "").trim();
+          const key = text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+          if (!text || key === titleKey) return;
+          blocks.push({ type: heading[1].length <= 2 ? "h2" : "h3", text });
+          return;
+        }
+
+        const bullet = line.match(/^(?:\*|-|\d+\.)\s+(.*)$/);
+        if (bullet) {
+          flushQuote();
+          const type = /^\d+\./.test(line) ? "ol" : "ul";
+          if (!list || list.type !== type) {
+            flushList();
+            list = { type, items: [] };
+          }
+          list.items.push(bullet[1]);
+          return;
+        }
+
+        const quoted = line.match(/^>\s?(.*)$/);
+        if (quoted) {
+          flushList();
+          quote.push(quoted[1]);
+          return;
+        }
+
+        flushList();
+        flushQuote();
+        blocks.push({ type: "p", text: line });
+      });
+      flushList();
+      flushQuote();
+
+      return blocks.slice(0, 400).map(block => {
+        if (block.type === "ul" || block.type === "ol") {
+          return `<${block.type}>${block.items.map(t => `<li>${inlineMd(t)}</li>`).join("")}</${block.type}>`;
+        }
+        if (block.type === "blockquote") return `<blockquote><p>${inlineMd(block.text)}</p></blockquote>`;
+        if (block.type === "h2") return `<h2>${inlineMd(block.text)}</h2>`;
+        if (block.type === "h3") return `<h3>${inlineMd(block.text)}</h3>`;
+        return `<p>${inlineMd(block.text)}</p>`;
+      }).join("");
+    }
+
+    function setReaderStatus(text) {
+      const el = document.getElementById("reader-status");
+      el.innerHTML = text ? `<span class="pulse-dot"></span><span>${esc(text)}</span>` : "";
+    }
+
+    async function loadFullText(item) {
+      if (!item.url || item.type === "video" || item.type === "note") return;
+      if (item.fullHtml || fetchingIds.has(item.id)) return;
+
+      fetchingIds.add(item.id);
+      setReaderStatus("Fetching the full story");
+
+      try {
+        const opts = { headers: { "X-No-Cache": "true" } };
+        if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
+          opts.signal = AbortSignal.timeout(25000);
+        }
+        const res = await fetch(READER_SERVICE + item.url, opts);
+        if (res.status === 429 || res.status === 402) throw new Error("busy");
+        if (!res.ok) throw new Error("http " + res.status);
+
+        const raw = await res.text();
+        const marker = raw.indexOf("Markdown Content:");
+        const head = marker >= 0 ? raw.slice(0, marker) : "";
+        const markdown = marker >= 0 ? raw.slice(marker + 17) : raw;
+
+        const titleMatch = head.match(/^Title:\s*(.+)$/m);
+        const jinaTitle = titleMatch ? titleMatch[1].trim() : "";
+
+        const html = markdownToHtml(markdown, { title: jinaTitle || item.title });
+        if (stripTags(html).length < 120) throw new Error("short text");
+
+        item.fullHtml = html;
+        item.fullFetchedAt = Date.now();
+        if (jinaTitle && (item.titleDerived || !item.title)) {
+          item.title = jinaTitle;
+          item.titleDerived = false;
+        }
+        await dbPut(item);
+        renderFeed(false);
+
+        if (currentItem && currentItem.id === item.id) {
+          document.getElementById("reader-title").textContent = item.title;
+          const body = document.getElementById("reader-body");
+          body.classList.add("swapping");
+          body.innerHTML = html;
+          requestAnimationFrame(() => body.classList.remove("swapping"));
+          setReaderStatus("");
+        }
+      } catch (err) {
+        if (currentItem && currentItem.id === item.id) {
+          setReaderStatus("");
+          const body = document.getElementById("reader-body");
+          const note = document.createElement("p");
+          note.className = "feed-note";
+          note.textContent = err && err.message === "busy"
+            ? "The full-story service is busy right now. Try again in a minute, or open the original with the arrow at the top."
+            : "The full story did not load. Open the original with the arrow at the top.";
+          body.appendChild(note);
+        }
+      } finally {
+        fetchingIds.delete(item.id);
+      }
+    }
+
+    // ---- Video embeds -------------------------------------------------------
+    function embedFor(url) {
+      let u;
+      try { u = new URL(url); } catch (e) { return null; }
+      const host = u.hostname.replace(/^(www\.|m\.)/i, "").toLowerCase();
+      const path = u.pathname;
+
+      if (host === "youtu.be" || host === "youtube.com" || host === "youtube-nocookie.com" || host === "music.youtube.com") {
+        let id = "";
+        if (host === "youtu.be") id = path.split("/").filter(Boolean)[0] || "";
+        else if (/^\/(shorts|embed|live|v)\//.test(path)) id = path.split("/").filter(Boolean)[1] || "";
+        else id = u.searchParams.get("v") || "";
+        if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) {
+          return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${id}?rel=0`, name: "YouTube" };
+        }
+      }
+
+      if (host === "vimeo.com" || host === "player.vimeo.com") {
+        const m = path.match(/\/(?:video\/)?(\d+)/);
+        if (m) return { kind: "iframe", src: `https://player.vimeo.com/video/${m[1]}`, name: "Vimeo" };
+      }
+
+      if (host === "dailymotion.com" || host === "dai.ly") {
+        let id = "";
+        if (host === "dai.ly") id = path.split("/").filter(Boolean)[0] || "";
+        else {
+          const m = path.match(/\/video\/([^_/?]+)/);
+          id = m ? m[1] : "";
+        }
+        if (/^[A-Za-z0-9]+$/.test(id)) {
+          return { kind: "iframe", src: `https://www.dailymotion.com/embed/video/${id}`, name: "Dailymotion" };
+        }
+      }
+
+      if (/\.(mp4|webm|ogv|mov)(\?|$)/i.test(path)) {
+        return { kind: "direct", src: url, name: "Video" };
+      }
+      return null;
+    }
+
+    function oembedUrl(url) {
+      const host = hostOf(url);
+      if (/youtube\.com$|youtu\.be$|youtube-nocookie\.com$/.test(host)) {
+        return `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`;
+      }
+      if (host === "vimeo.com") {
+        return `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`;
+      }
+      if (host === "dailymotion.com" || host === "dai.ly") {
+        return `https://www.dailymotion.com/services/oembed?url=${encodeURIComponent(url)}&format=json`;
+      }
+      return "";
+    }
+
+    async function loadVideoTitle(item) {
+      if (!item.titleDerived || !item.url) return;
+      const endpoint = oembedUrl(item.url);
+      if (!endpoint) return;
+      try {
+        const opts = {};
+        if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
+          opts.signal = AbortSignal.timeout(8000);
+        }
+        const res = await fetch(endpoint, opts);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.title) return;
+        item.title = String(data.title).trim();
+        item.titleDerived = false;
+        await dbPut(item);
+        if (currentItem && currentItem.id === item.id) {
+          document.getElementById("reader-title").textContent = item.title;
+        }
+        renderFeed(false);
+      } catch (e) {}
+    }
+
+    function renderVideo(item) {
+      const wrap = document.getElementById("reader-video");
+      wrap.innerHTML = "";
+      if (item.type !== "video" || !item.url) return;
+
+      const embed = embedFor(item.url);
+      if (embed && embed.kind === "iframe") {
+        const frame = document.createElement("div");
+        frame.className = "video-frame";
+        const iframe = document.createElement("iframe");
+        iframe.src = embed.src;
+        iframe.title = item.title;
+        iframe.loading = "lazy";
+        iframe.referrerPolicy = "strict-origin-when-cross-origin";
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframe.allowFullscreen = true;
+        frame.appendChild(iframe);
+        wrap.appendChild(frame);
+        return;
+      }
+
+      if (embed && embed.kind === "direct") {
+        const video = document.createElement("video");
+        video.className = "direct-video";
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.src = embed.src;
+        wrap.appendChild(video);
+        return;
+      }
+
+      // Video site that blocks embeds: give a clean watch card instead.
+      const link = document.createElement("a");
+      link.className = "video-open";
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.innerHTML = `${ICON_PLAY_LINE}<span>Watch on ${esc(item.platform)}</span>`;
+      wrap.appendChild(link);
+    }
+
+    // ---- Reader -------------------------------------------------------------
+    function rowClass(item) {
+      return "story-row" + (item.read ? " read" : "") + (item.type === "video" ? " video-row" : "");
+    }
+
+    function rowHtml(item) {
+      const glyph = item.type === "video" ? `<svg class="row-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>` : "";
+      return `
+        <div class="story-headline">${glyph}${esc(item.title)}</div>
+        <div class="story-meta">
+          <span class="src-tag">${esc(item.platform)}</span>
+          <span>·</span>
+          <span>${esc(formatTime(item.savedAt))}</span>
+        </div>
+      `;
+    }
+
+    function renderReader(item) {
+      currentItem = item;
+      stopSpeaking();
+
+      document.getElementById("reader-title").textContent = item.title;
+      document.getElementById("reader-meta").innerHTML = [
+        `<span class="src-tag">${esc(item.platform)}</span>`,
+        `<span>·</span>`,
+        `<span>Saved ${esc(formatTime(item.savedAt))}</span>`
+      ].join("");
+
+      const link = document.getElementById("source-link");
+      if (item.url) {
+        link.style.display = "";
+        link.href = item.url;
+        link.innerHTML = ICON_EXTERNAL;
+        link.title = `Open the original on ${item.platform}`;
+        link.setAttribute("aria-label", link.title);
+      } else {
+        link.style.display = "none";
+        link.removeAttribute("href");
+      }
+      document.getElementById("share-btn").style.display = item.url ? "" : "none";
+
+      renderVideo(item);
+
+      const noteEl = document.getElementById("reader-note");
+      const body = document.getElementById("reader-body");
+      body.classList.remove("swapping");
+      setReaderStatus("");
+
+      if (item.type === "note") {
+        noteEl.hidden = true;
+        noteEl.innerHTML = "";
+        body.innerHTML = textToHtml(item.text);
+      } else {
+        if (item.text) {
+          noteEl.hidden = false;
+          noteEl.innerHTML = textToHtml(item.text);
+        } else {
+          noteEl.hidden = true;
+          noteEl.innerHTML = "";
+        }
+        if (item.fullHtml) {
+          body.innerHTML = item.fullHtml;
+        } else if (item.type === "article") {
+          body.innerHTML = "";
+        } else {
+          body.innerHTML = "";
+        }
+      }
+
+      updateListenButton();
+    }
+
+    function openItem(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+
+      if (document.getElementById("list-view").style.display !== "none") {
+        feedScrollY = window.scrollY;
+      }
+
+      currentItem = item;
+      if (!item.read) {
+        item.read = true;
+        dbPut(item).catch(() => {});
+      }
+
+      renderReader(item);
+
+      setMenuOpen(false);
+      addPanel.hidden = true;
+      addBtn.setAttribute("aria-expanded", "false");
+      headerEl.style.display = "none";
+      document.getElementById("list-view").style.display = "none";
+      document.getElementById("reader-view").style.display = "block";
+      window.scrollTo(0, 0);
+      updateToTopButton();
+
+      // A real history entry, so the phone's back button returns to the list.
+      if (!(history.state && history.state.view === "reader")) {
+        history.pushState({ view: "reader" }, "", "#item");
+      }
+
+      if (item.type === "video") {
+        loadVideoTitle(item);
+      } else {
+        loadFullText(item);
+      }
+    }
+
+    function hideReader() {
+      stopSpeaking();
+      currentItem = null;
+      setReaderStatus("");
+      document.getElementById("reader-video").innerHTML = "";
+      document.getElementById("reader-body").innerHTML = "";
+      document.getElementById("reader-note").innerHTML = "";
+      document.getElementById("reader-note").hidden = true;
+      document.getElementById("reader-title").textContent = "";
+
+      document.getElementById("reader-view").style.display = "none";
+      document.getElementById("list-view").style.display = "block";
+      headerEl.style.display = "";
+      if (location.hash) {
+        history.replaceState({ view: "list" }, "", location.pathname + location.search);
+      }
+      updateStatus();
+      renderFeed(false);
+      restoreFeedScroll();
+      updateToTopButton();
+    }
+
+    // ---- Back to top --------------------------------------------------------
+    function updateToTopButton() {
+      const listOpen = document.getElementById("list-view").style.display !== "none";
+      toTopBtn.classList.toggle("show", listOpen && window.scrollY > TO_TOP_AT);
+    }
+
+    function scrollToTop() {
+      const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    }
+
+    function restoreFeedScroll() {
+      window.scrollTo(0, feedScrollY);
+      requestAnimationFrame(() => {
+        if (document.getElementById("reader-view").style.display === "none") {
+          window.scrollTo(0, feedScrollY);
+        }
+      });
+    }
+
+    function closeArticle() {
+      if (history.state && history.state.view === "reader") {
+        history.back();
+        return;
+      }
+      hideReader();
+    }
+
+    // ---- Remove -------------------------------------------------------------
+    async function deleteCurrent() {
+      if (!currentItem) return;
+      const item = currentItem;
+      if (!confirm(`Remove "${item.title}" from Read Later?`)) return;
+
+      stopSpeaking();
+      items = items.filter(i => i.id !== item.id);
+      dbDelete(item.id).catch(() => {});
+      hideReader();
+      flashToast("Removed");
+    }
+
+    // ---- Add by hand --------------------------------------------------------
+    function toggleAddPanel() {
+      const open = addPanel.hidden;
+      addPanel.hidden = !open;
+      addBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      setMenuOpen(false);
+      if (open) {
+        const input = document.getElementById("add-url");
+        input.value = "";
+        document.getElementById("add-note").value = "";
+        input.focus();
+      }
+    }
+
+    async function handleAddSubmit(event) {
+      event.preventDefault();
+      const url = document.getElementById("add-url").value.trim();
+      const note = document.getElementById("add-note").value.trim();
+      if (!url && !note) return;
+
+      const result = await saveShared({ title: "", text: note, url });
+      if (!result.ok) {
+        flashToast("Could not read that link");
+        return;
+      }
+      if (result.duplicate) {
+        flashToast("Already in your list");
+      } else {
+        flashToast("Saved");
+      }
+      addPanel.hidden = true;
+      addBtn.setAttribute("aria-expanded", "false");
+    }
+
+    // ---- Small floating buttons helpers -------------------------------------
+    function setMenuOpen(open) {
+      filterMenu.hidden = !open;
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    function toggleFilterMenu(event) {
+      if (event) event.preventDefault();
+      setMenuOpen(filterMenu.hidden);
+    }
+
+    // ---- Read aloud ---------------------------------------------------------
+    // Uses the voice engine built into the phone. No service, no data leaves it.
+    const speech = { active: false, chunks: [], index: 0, rate: 1 };
+
+    function updateListenButton() {
+      const btn = document.getElementById("listen-btn");
+      if (!btn) return;
+      btn.innerHTML = speech.active ? ICON_STOP : ICON_SPEAKER;
+      btn.title = speech.active ? "Stop reading" : "Read aloud";
+      btn.setAttribute("aria-label", btn.title);
+    }
+
+    function stopSpeaking() {
+      if ("speechSynthesis" in window) {
+        // Android needs the pause before cancel to clear a running queue.
+        window.speechSynthesis.pause();
+        window.speechSynthesis.cancel();
+      }
+      speech.active = false;
+      speech.chunks = [];
+      speech.index = 0;
+      updateListenButton();
+    }
+
+    function splitForSpeech(text) {
+      const pieces = text.match(/[^.!?]+[.!?]*["')\]]*\s*/g) || [text];
+      const parts = [];
+      let buffer = "";
+
+      pieces.forEach(piece => {
+        if ((buffer + piece).length > 190) {
+          if (buffer.trim()) parts.push(buffer.trim());
+          buffer = piece;
+        } else {
+          buffer += piece;
+        }
+      });
+      if (buffer.trim()) parts.push(buffer.trim());
+      return parts.slice(0, 600);
+    }
+
+    function speakNext() {
+      if (!speech.active) return;
+
+      const chunk = speech.chunks[speech.index];
+      if (!chunk) {
+        speech.active = false;
+        updateListenButton();
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(chunk);
+      utterance.lang = "en-US";
+      utterance.rate = speech.rate;
+
+      // If the phone has no voice installed, nothing starts. Say so.
+      if (speech.index === 0) {
+        let started = false;
+        const guard = setTimeout(() => {
+          if (started || !speech.active) return;
+          stopSpeaking();
+          setReaderStatus("No voice is installed on this phone. Add one in your phone's text-to-speech settings.");
+        }, 3000);
+        utterance.onstart = () => {
+          started = true;
+          clearTimeout(guard);
+        };
+      }
+
+      utterance.onend = () => {
+        speech.index += 1;
+        speakNext();
+      };
+      utterance.onerror = () => {
+        speech.active = false;
+        updateListenButton();
+        if (window.speechSynthesis.getVoices().length === 0) {
+          setReaderStatus("No voice is installed on this phone. Add one in your phone's text-to-speech settings.");
+        }
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function toggleListen() {
+      // A second tap stops. Do not restart from the top.
+      if (speech.active) {
+        stopSpeaking();
+        setReaderStatus("");
+        return;
+      }
+
+      stopSpeaking();
+
+      if (!("speechSynthesis" in window)) {
+        setReaderStatus("This browser cannot read aloud");
+        return;
+      }
+
+      const text = (document.getElementById("reader-body").innerText || "").replace(/\s+/g, " ").trim();
+      if (!text) {
+        setReaderStatus("No text to read yet");
+        return;
+      }
+
+      speech.chunks = splitForSpeech(text);
+      speech.index = 0;
+      speech.active = true;
+      updateListenButton();
+      speakNext();
+    }
+
+    // ---- Share --------------------------------------------------------------
+    async function shareItem() {
+      if (!currentItem || !currentItem.url) return;
+
+      const shareData = { title: currentItem.title, url: currentItem.url };
+
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;  // the user closed the sheet
+        }
+      }
+
+      // No share sheet (desktop, older browser): copy the link instead.
+      try {
+        await navigator.clipboard.writeText(`${currentItem.title}\n${currentItem.url}`);
+        flashToast("Link copied");
+      } catch (e) {
+        flashToast("Could not share this item");
+      }
+    }
+
+    // ---- List rendering -----------------------------------------------------
+    function buildMenu() {
+      const current = FILTERS.find(t => t.id === activeFilter) || FILTERS[0];
+      menuLabel.textContent = current.label;
+      filterMenu.innerHTML = FILTERS.map(t =>
+        `<button type="button" role="menuitemradio" aria-checked="${t.id === activeFilter}" data-tab="${esc(t.id)}" class="${t.id === activeFilter ? "active" : ""}">${esc(t.label)}</button>`
+      ).join("");
+    }
+
+    function chooseTab(id) {
+      activeFilter = id;
+      buildMenu();
+      setMenuOpen(false);
+      renderFeed(false);
+      feedScrollY = 0;
+      window.scrollTo(0, 0);
+    }
+
+    function visibleItems() {
+      const sorted = items.slice().sort((a, b) => b.savedAt - a.savedAt);
+      if (activeFilter === "all") return sorted;
+      if (activeFilter === "unread") return sorted.filter(i => !i.read);
+      if (activeFilter === "read") return sorted.filter(i => i.read);
+      if (activeFilter === "article") return sorted.filter(i => i.type === "article");
+      if (activeFilter === "video") return sorted.filter(i => i.type === "video");
+      return sorted;
+    }
+
+    let feedNodes = new Map(); // row key -> DOM node in the list
+    let feedRendered = false;
+
+    function emptyMessage() {
+      if (!items.length) {
+        return "Nothing saved yet. Share a link, video or note from any app and pick Read Later. On a computer, tap + to paste a link.";
+      }
+      if (activeFilter === "unread") return "Everything is read. Good work.";
+      if (activeFilter === "read") return "Nothing read yet.";
+      if (activeFilter === "article") return "No articles saved yet.";
+      if (activeFilter === "video") return "No videos saved yet.";
+      return "Nothing here yet.";
+    }
+
+    function renderFeed(animate = true) {
+      const list = visibleItems();
+
+      if (!list.length) {
+        feedNodes = new Map();
+        feedRendered = false;
+        feedEl.innerHTML = `<p class="empty-note">${esc(emptyMessage())}</p>`;
+        return;
+      }
+
+      // Rows get stable keys. A re-render keeps existing nodes in place and
+      // touches the DOM only where the list really changed.
+      const entries = [];
+      let lastDay = null;
+
+      list.forEach(item => {
+        const key = dayKey(item.savedAt);
+        if (key !== lastDay) {
+          entries.push({ key: "day:" + key, kind: "day", label: dayLabel(item.savedAt) });
+          lastDay = key;
+        }
+        entries.push({ key: "item:" + item.id, kind: "item", item });
+      });
+
+      const canAnimate = animate && feedRendered && feedNodes.size > 0 &&
+        document.getElementById("list-view").style.display !== "none" &&
+        !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+      const nextNodes = new Map();
+      const fresh = [];
+      const ordered = entries.map(entry => {
+        let node = feedNodes.get(entry.key);
+        if (node && !nextNodes.has(entry.key)) {
+          if (entry.kind === "day") {
+            node.textContent = entry.label;
+          } else {
+            node.className = rowClass(entry.item);
+            node.innerHTML = rowHtml(entry.item);
+          }
+          nextNodes.set(entry.key, node);
+          return node;
+        }
+
+        node = document.createElement("div");
+        if (entry.kind === "day") {
+          node.className = "day-header";
+          node.textContent = entry.label;
+        } else {
+          node.className = rowClass(entry.item);
+          node.dataset.id = entry.item.id;
+          node.tabIndex = 0;
+          node.setAttribute("role", "button");
+          node.innerHTML = rowHtml(entry.item);
+        }
+        nextNodes.set(entry.key, node);
+        fresh.push(node);
+        return node;
+      });
+
+      // Reorder with the fewest moves.
+      let cursor = feedEl.firstChild;
+      ordered.forEach(node => {
+        if (node === cursor) {
+          cursor = cursor.nextSibling;
+        } else {
+          feedEl.insertBefore(node, cursor);
+        }
+      });
+      while (cursor) {
+        const next = cursor.nextSibling;
+        cursor.remove();
+        cursor = next;
+      }
+
+      feedNodes = nextNodes;
+      feedRendered = true;
+
+      // New rows slide open and fade in instead of snapping into the list.
+      if (!canAnimate) return;
+      fresh.forEach(node => {
+        const height = node.getBoundingClientRect().height;
+        if (!height) return;
+        node.style.overflow = "hidden";
+        node.style.boxSizing = "border-box";
+        const anim = node.animate([
+          { height: "0px", opacity: 0, transform: "translateY(-6px)" },
+          { height: height + "px", opacity: 1, transform: "translateY(0)" }
+        ], { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+        const clear = () => {
+          node.style.overflow = "";
+          node.style.boxSizing = "";
+        };
+        anim.onfinish = clear;
+        anim.oncancel = clear;
+        setTimeout(clear, 450);
+      });
+    }
+
+    // ---- Boot ---------------------------------------------------------------
+    async function init() {
+      // We restore the list position ourselves, so the browser must not fight us.
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+      // A reload while reading leaves the reader hash behind; start on the list.
+      if (location.hash === "#item") {
+        history.replaceState({ view: "list" }, "", location.pathname + location.search);
+      }
+
+      document.getElementById("share-btn").innerHTML = ICON_SHARE;
+      document.getElementById("delete-btn").innerHTML = ICON_TRASH;
+      addBtn.innerHTML = ICON_PLUS;
+      updateListenButton();
+
+      buildMenu();
+
+      try {
+        items = await dbGetAll();
+      } catch (e) {
+        items = [];
+        flashToast("Storage is not available in this browser", 4000);
+      }
+      items.sort((a, b) => b.savedAt - a.savedAt);
+      skeletonEl.style.display = "none";
+
+      // Handle a share from the Android share sheet (or a manual ?url= link).
+      const shared = readShareParams();
+      if (shared) {
+        history.replaceState({ view: "list" }, "", location.pathname + location.hash);
+        const result = await saveShared(shared);
+        if (result.ok && result.duplicate) flashToast("Already in your list");
+        else if (result.ok) flashToast("Saved to Read Later");
+      }
+
+      updateStatus();
+      renderFeed(false);
+
+      filterMenu.addEventListener("click", event => {
+        const btn = event.target.closest("[data-tab]");
+        if (btn) chooseTab(btn.dataset.tab);
+      });
+
+      feedEl.addEventListener("click", event => {
+        const row = event.target.closest(".story-row");
+        if (row && row.dataset.id) openItem(row.dataset.id);
+      });
+      feedEl.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const row = event.target.closest(".story-row");
+        if (row && row.dataset.id) {
+          event.preventDefault();
+          openItem(row.dataset.id);
+        }
+      });
+
+      document.getElementById("add-form").addEventListener("submit", handleAddSubmit);
+
+      // Tap anywhere else, or press Escape, to close the menu.
+      document.addEventListener("click", event => {
+        if (filterMenu.hidden) return;
+        if (!event.target.closest("#filter-menu") && !event.target.closest("#menu-btn")) setMenuOpen(false);
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") setMenuOpen(false);
+      });
+
+      // Coming back to a running app may bring in a new share URL.
+      window.addEventListener("pageshow", async event => {
+        if (!event.persisted) return;
+        const again = readShareParams();
+        if (again) {
+          history.replaceState({ view: "list" }, "", location.pathname + location.hash);
+          const result = await saveShared(again);
+          if (result.ok) flashToast(result.duplicate ? "Already in your list" : "Saved to Read Later");
+        }
+      });
+
+      // The phone's back button: leave the reader first, then the app.
+      window.addEventListener("popstate", () => {
+        if (document.getElementById("reader-view").style.display === "block") {
+          hideReader();
+        }
+      });
+
+      // Show the back-to-top button once the list scrolls past the set point.
+      window.addEventListener("scroll", updateToTopButton, { passive: true });
+      updateToTopButton();
+    }
+
+    init();
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
