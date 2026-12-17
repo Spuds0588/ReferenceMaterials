@@ -1,7 +1,6 @@
 {
-  "name": "Sift — YouTube, without the feed",
+  "name": "Sift",
   "short_name": "Sift",
-  "description": "A quiet YouTube app: plain-text search results, text subscriptions, and one video player at a time.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
