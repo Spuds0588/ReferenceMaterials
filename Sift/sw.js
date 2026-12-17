@@ -1,5 +1,5 @@
 /* Sift service worker: precache the app shell, then serve it offline. */
-const CACHE_VERSION = 'sift-b806b08f6a';
+const CACHE_VERSION = 'sift-9b625e60a8';
 const PRECACHE_PATHS = [
   "./assets/index-B2DrS4_h.css",
   "./assets/index-D3SI_Es7.js",
@@ -26,7 +26,15 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(CACHE_VERSION);
       await Promise.all(
-        PRECACHE_PATHS.map((path) => cache.add(scopedUrl(path)).catch(() => null)),
+        PRECACHE_PATHS.map(async (path) => {
+          try {
+            const url = scopedUrl(path);
+            const response = await fetch(url, { cache: 'reload' });
+            if (response && response.ok) await cache.put(url, response);
+          } catch {
+            // Ignore a failed precache entry.
+          }
+        }),
       );
       await self.skipWaiting();
     })(),
