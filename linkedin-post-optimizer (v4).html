@@ -1,0 +1,3015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkedIn Post Optimizer (v4)</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📝</text></svg>">
+    <style>
+        :root {
+            --li-blue: #0a66c2;
+            --li-blue-dark: #084b8c;
+            --ink: #1a1f26;
+            --muted: #5c6670;
+            --line: #dfe3e8;
+            --ok: #1f7a3a;
+            --ok-bg: #e7f5ec;
+            --del: #b42318;
+            --del-bg: #fdecea;
+            --add: #166534;
+            --add-bg: #e6f4ea;
+            --warn-bg: #fff7e6;
+            --warn: #8a5a00;
+            --bg: #f3f5f8;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            font-size: 16px;
+            line-height: 1.45;
+            -webkit-text-size-adjust: 100%;
+        }
+        button, input, select, textarea { font: inherit; }
+        [hidden] { display: none !important; }
+
+        /* ---------- App bar ---------- */
+        .app-bar {
+            position: sticky; top: 0; z-index: 30;
+            background: var(--li-blue); color: #fff;
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.18);
+        }
+        .brand { font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+        .brand .ver { font-weight: 500; font-size: .7rem; background: rgba(255,255,255,.2); padding: 1px 7px; border-radius: 999px; flex: none; }
+        .bar-ghost {
+            border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.1); color: #fff;
+            border-radius: 8px; padding: 6px 10px; font-size: .82rem; cursor: pointer; white-space: nowrap;
+        }
+        .bar-ghost:hover { background: rgba(255,255,255,.22); }
+        .gear-btn {
+            border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.1); color: #fff;
+            width: 38px; height: 38px; border-radius: 50%; cursor: pointer; flex: none;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .gear-btn:hover { background: rgba(255,255,255,.22); }
+
+        .wrap { max-width: 1100px; margin: 0 auto; padding: 14px; }
+
+        /* ---------- Wizard stepper ---------- */
+        .stepper { display: flex; align-items: center; gap: 4px; margin: 2px 0 14px; flex-wrap: wrap; }
+        .stepper .st {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: .78rem; color: var(--muted); font-weight: 600;
+            padding: 4px 9px; border-radius: 999px; background: #e9edf2; white-space: nowrap;
+        }
+        .stepper .st .n {
+            width: 18px; height: 18px; border-radius: 50%; background: #c8d0d9; color: #fff;
+            display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700;
+        }
+        .stepper .st.active { background: #dcebfa; color: var(--li-blue); }
+        .stepper .st.active .n { background: var(--li-blue); }
+        .stepper .st.done { color: var(--ok); background: var(--ok-bg); }
+        .stepper .st.done .n { background: var(--ok); }
+        .stepper .sep { color: #b5bec8; font-size: .8rem; }
+
+        /* ---------- Wizard panels ---------- */
+        .wizard-panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: 0 3px 10px rgba(16,24,40,.05); }
+        .panel-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 4px; }
+        .panel-sub { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+        .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .choice-card {
+            text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 12px;
+            padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; color: var(--ink);
+        }
+        .choice-card:hover, .choice-card:focus-visible { border-color: var(--li-blue); background: #f7faff; outline: none; }
+        .choice-card .ico { font-size: 1.7rem; line-height: 1; }
+        .choice-card .ct { font-weight: 700; font-size: 1.05rem; }
+        .choice-card .cd { color: var(--muted); font-size: .86rem; }
+
+        /* ---------- Compose step ---------- */
+        .series-fields { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-bottom: 12px; }
+        .series-fields input, .draft-title {
+            width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; background: #fafbfc; color: var(--ink);
+        }
+        .series-fields input:focus, .draft-title:focus { outline: 2px solid var(--li-blue); outline-offset: 1px; background: #fff; }
+        .draft-block { border: 1px solid var(--line); border-radius: 12px; padding: 11px; margin-bottom: 12px; background: #fbfcfd; }
+        .draft-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+        .draft-label { font-weight: 700; font-size: .9rem; }
+        .draft-title { flex: 1; min-width: 120px; padding: 6px 9px; font-size: .9rem; }
+        .mic-btn {
+            border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px;
+            padding: 6px 12px; font-size: .82rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+        }
+        .mic-btn:hover { border-color: var(--li-blue); color: var(--li-blue); }
+        .mic-btn.listening { background: #fdecea; border-color: var(--del); color: var(--del); }
+        .mic-btn:disabled { opacity: .45; cursor: not-allowed; }
+        .icon-btn {
+            border: 1px solid var(--line); background: #fff; color: var(--muted); width: 32px; height: 32px;
+            border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; flex: none;
+        }
+        .icon-btn:hover { border-color: #b9c1ca; color: var(--ink); }
+        .draft-input {
+            width: 100%; min-height: 190px; resize: vertical; border: 1px solid var(--line); border-radius: 10px;
+            padding: 11px 12px; font-size: 1rem; line-height: 1.5; color: var(--ink); background: #fff;
+        }
+        .draft-input:focus { outline: 2px solid var(--li-blue); outline-offset: 1px; }
+        .attach-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+        .attach-btn {
+            border: 1px dashed #b9c3ce; background: #fff; color: var(--muted); border-radius: 8px;
+            padding: 7px 11px; font-size: .84rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .attach-btn:hover { border-color: var(--li-blue); color: var(--li-blue); }
+        .attach-list { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .attach-item { position: relative; display: inline-flex; align-items: center; }
+        .attach-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; background: #f2f4f7; }
+        .attach-item .attach-file {
+            font-size: .8rem; background: #f2f5f8; border-radius: 8px; padding: 8px 10px; max-width: 190px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink);
+        }
+        .attach-rm {
+            position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%;
+            border: 1px solid var(--line); background: #fff; color: var(--muted); font-size: .7rem; line-height: 1; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.12);
+        }
+        .attach-rm:hover { color: var(--del); border-color: var(--del); }
+        .compose-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+        .compose-actions .spacer { flex: 1; }
+        .foot-note { font-size: .8rem; color: var(--muted); }
+
+        /* ---------- Mobile pager (swipe cards) ---------- */
+        .post-pager { display: none; align-items: center; gap: 8px; margin: 0 0 10px; }
+        .pager-btn {
+            border: 1px solid var(--line); background: #fff; color: var(--ink); width: 42px; height: 42px;
+            border-radius: 50%; font-size: 1.35rem; line-height: 1; cursor: pointer; flex: none;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .pager-btn:disabled { opacity: .35; cursor: default; }
+        .pager-mid { flex: 1; min-width: 0; text-align: center; }
+        .pager-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 3px; }
+        .pager-dot { width: 9px; height: 9px; border-radius: 50%; background: #cfd6de; display: inline-block; }
+        .pager-dot.active { background: var(--li-blue); transform: scale(1.25); }
+        .pager-dot[data-status="working"] { background: var(--li-blue); }
+        .pager-dot[data-status="applied"] { background: #12a150; }
+        .pager-dot[data-status="error"] { background: #d92d20; }
+        .pager-label { font-size: .82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .series-strip { display: none; }
+
+        /* ---------- LinkedIn-style preview ---------- */
+        .post-preview { background: #fff; width: 100%; max-width: 560px; margin: 0 auto; }
+        .li-post {
+            font-family: -apple-system, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #fff; border: 1px solid #e0e0e0; border-radius: 10px;
+            overflow: hidden auto; max-height: min(62vh, 600px);
+            color: rgba(0,0,0,.9);
+        }
+        .li-head { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 8px; }
+        .li-avatar {
+            width: 48px; height: 48px; border-radius: 50%; flex: none; background: #e7ebf0;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .li-avatar svg { width: 32px; height: 32px; display: block; }
+        .li-meta { min-width: 0; flex: 1; line-height: 1.25; }
+        .li-name { font-size: .95rem; font-weight: 600; color: rgba(0,0,0,.9); }
+        .li-sub { font-size: .78rem; color: rgba(0,0,0,.6); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .li-dots { color: rgba(0,0,0,.6); font-size: 1.2rem; line-height: 1; letter-spacing: 1px; padding-top: 2px; }
+        .li-text-wrap { padding: 2px 12px 0; }
+        .li-attachments { display: grid; gap: 3px; padding: 8px 12px 0; }
+        .li-attachments.one { grid-template-columns: 1fr; }
+        .li-attachments.multi { grid-template-columns: 1fr 1fr; }
+        .li-attachments img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 1px solid #e8e8e8; border-radius: 4px; background: #f2f4f7; }
+        .li-attachments .li-file-chip {
+            grid-column: 1 / -1; font-size: .8rem; color: rgba(0,0,0,.62); background: #f4f6f8; border-radius: 6px;
+            padding: 7px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .li-media { padding: 8px 12px 0; }
+        .li-media-box { position: relative; border: 1px solid #e8e8e8; border-radius: 6px; overflow: hidden; background: #f2f4f7; }
+        .li-media-box img { display: block; width: 100%; max-height: 430px; object-fit: contain; background: #f2f4f7; }
+        .li-media-nav {
+            position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%;
+            border: 1px solid rgba(0,0,0,.12); background: rgba(255,255,255,.92); color: #1a1f26; font-size: 1.25rem; line-height: 1;
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.16);
+        }
+        .li-media-nav.prev { left: 8px; }
+        .li-media-nav.next { right: 8px; }
+        .li-media-nav:disabled { opacity: .35; cursor: default; }
+        .li-media-count {
+            position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.68); color: #fff; font-size: .74rem;
+            font-weight: 700; padding: 3px 8px; border-radius: 999px; letter-spacing: .02em;
+        }
+        .li-text {
+            font-size: .95rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: rgba(0,0,0,.9);
+            overflow-wrap: anywhere;
+        }
+        .li-text.collapsed {
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+            max-height: calc(1.45em * 3); position: relative;
+        }
+        .li-text.collapsed::after {
+            content: ''; position: absolute; right: 0; bottom: 0; width: 56%; height: 1.45em;
+            background: linear-gradient(90deg, rgba(255,255,255,0), #fff 70%); pointer-events: none;
+        }
+        .li-tag { color: #0a66c2; font-weight: 600; }
+        .li-empty { color: rgba(0,0,0,.45); }
+        .li-more {
+            border: 0; background: transparent; color: rgba(0,0,0,.6); font-size: .9rem; font-weight: 500;
+            padding: 2px 0 4px; cursor: pointer; display: inline-block;
+        }
+        .li-more:hover { color: #0a66c2; text-decoration: underline; }
+        .li-actions { display: flex; align-items: center; gap: 4px; padding: 8px 6px; margin-top: 8px; border-top: 1px solid #e8e8e8; }
+        .li-action {
+            flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+            font-size: .8rem; font-weight: 600; color: rgba(0,0,0,.6); padding: 6px 0; border-radius: 6px;
+        }
+        .li-action .ico { font-size: .95rem; }
+
+        @keyframes cardIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+        /* ---------- Post cards ---------- */
+        .posts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 620px)); justify-content: center; gap: 14px; align-items: start; }
+        .post-card {
+            background: #fff; border: 1px solid var(--line); border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(16,24,40,.06); overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+        .post-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #fafbfc; }
+        .post-title {
+            flex: 1; min-width: 0; border: 1px solid transparent; background: transparent; border-radius: 6px;
+            padding: 5px 7px; font-weight: 600; color: var(--ink);
+        }
+        .post-title:hover { border-color: var(--line); }
+        .post-title:focus { outline: none; border-color: var(--li-blue); background: #fff; }
+        .status-chip {
+            font-size: .7rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+            padding: 3px 9px; border-radius: 999px; background: #eef1f4; color: var(--muted); white-space: nowrap;
+        }
+        .status-chip.working { background: #e7f0fb; color: var(--li-blue); }
+        .status-chip.review { background: var(--warn-bg); color: var(--warn); }
+        .status-chip.applied { background: var(--ok-bg); color: var(--ok); }
+        .status-chip.error { background: var(--del-bg); color: var(--del); }
+
+        .post-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+        .field-label { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+        .preview-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .preview-toolbar .char-count { margin-left: auto; font-weight: 600; font-size: .76rem; color: var(--muted); }
+        .preview-toolbar .char-count.over { color: var(--del); font-weight: 700; }
+        .preview-toolbar .edit-btn { margin-left: 4px; }
+
+        /* ---------- Agent direction bar ---------- */
+        .agent-bar {
+            background: #0d1117; color: #e6edf3; border-radius: 10px; padding: 9px 12px;
+            display: flex; align-items: flex-start; gap: 9px; font-size: .9rem; line-height: 1.4;
+        }
+        .agent-bar .spinner {
+            width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.25); border-top-color: #58a6ff;
+            border-radius: 50%; animation: spin .8s linear infinite; margin-top: 2px; flex: none;
+        }
+        .agent-bar.done .spinner { animation: none; border-color: #3fb950; }
+        .agent-bar.error { background: #3b1113; }
+        .agent-bar.error .spinner { animation: none; border-color: #f85149; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .agent-bar-text { min-width: 0; word-break: break-word; }
+        .agent-bar-label { font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; color: #8b949e; display: block; margin-bottom: 2px; }
+        .agent-bar .direction { color: #e6edf3; }
+        .agent-bar .direction .caret { display: inline-block; width: 7px; height: 14px; background: #58a6ff; vertical-align: -2px; margin-left: 2px; animation: blink 1s steps(2) infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* ---------- Buttons ---------- */
+        .btn {
+            border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 9px;
+            padding: 9px 14px; font-size: .92rem; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn:hover { border-color: #b9c1ca; }
+        .btn:disabled { opacity: .55; cursor: not-allowed; }
+        .btn.primary { background: var(--li-blue); border-color: var(--li-blue); color: #fff; }
+        .btn.primary:hover { background: var(--li-blue-dark); }
+        .btn.linkedin { background: #0a66c2; border-color: #0a66c2; color: #fff; }
+        .btn.linkedin:hover { background: var(--li-blue-dark); }
+        .btn.ghost { background: transparent; }
+        .btn.small { padding: 5px 10px; font-size: .8rem; border-radius: 7px; }
+        .btn.big { padding: 14px 16px; font-size: 1rem; border-radius: 11px; min-height: 52px; }
+        .big-actions { display: flex; flex-direction: column; gap: 8px; }
+        .big-actions .primary { font-size: 1.06rem; min-height: 56px; }
+        .big-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .big-row .btn { font-size: .92rem; }
+
+        /* ---------- What changed ---------- */
+        .whatchanged { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+        .whatchanged summary {
+            cursor: pointer; padding: 10px 12px; font-weight: 700; font-size: .9rem; background: #f6f8fa;
+            list-style: none; display: flex; align-items: center; gap: 8px;
+        }
+        .whatchanged summary::-webkit-details-marker { display: none; }
+        .whatchanged summary::before { content: '▸'; color: var(--muted); font-size: .9rem; }
+        .whatchanged[open] summary::before { content: '▾'; }
+        .wc-count { font-weight: 600; font-size: .76rem; color: var(--muted); margin-left: auto; }
+        .wc-body { padding: 6px 0 2px; }
+        .wc-step { padding: 8px 12px 10px; border-top: 1px solid var(--line); }
+        .wc-step:first-child { border-top: 0; }
+        .wc-dir { font-size: .88rem; color: var(--ink); margin-bottom: 6px; }
+        .wc-dir b { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 2px; }
+        .diff-body { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; line-height: 1.5; background: #fff; border: 1px solid var(--line); border-radius: 7px; overflow: auto; max-height: 240px; }
+        .diff-line { display: flex; align-items: flex-start; gap: 6px; padding: 1px 8px; white-space: pre-wrap; word-break: break-word; }
+        .diff-line .sign { width: 1.1em; flex: none; color: var(--muted); user-select: none; }
+        .diff-line.ctx { color: #57606a; }
+        .diff-line.del { background: var(--del-bg); color: var(--del); }
+        .diff-line.add { background: var(--add-bg); color: var(--add); }
+        .wc-empty { padding: 10px 12px; font-size: .84rem; color: var(--muted); }
+
+        /* ---------- Post images ---------- */
+        .images-sec { border-top: 1px solid #edf0f3; padding-top: 4px; }
+        .sec-head { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+        .sec-head .sec-title { font-size: .82rem; font-weight: 700; color: var(--muted); margin-right: auto; }
+        .img-wizard { padding: 4px 0 2px; }
+        .img-q { font-size: .88rem; font-weight: 600; margin: 2px 0 8px; }
+        .img-styles { display: grid; gap: 8px; }
+        .img-style {
+            text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 11px;
+            cursor: pointer; color: var(--ink); display: flex; flex-direction: column; gap: 2px;
+        }
+        .img-style:hover, .img-style:focus-visible { border-color: #b9c9dc; outline: none; }
+        .img-style.selected { border-color: var(--li-blue); background: #f5f9ff; }
+        .img-style b { font-size: .9rem; }
+        .img-style span { font-size: .8rem; color: var(--muted); }
+        .img-wizard-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 9px; flex-wrap: wrap; }
+        .img-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; padding: 8px 0 4px; }
+        .img-card { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+        .img-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; background: #f2f4f7; }
+        .img-card .img-tools { display: flex; gap: 4px; padding: 5px; justify-content: center; }
+        .img-card .img-tools button { border: 1px solid var(--line); background: #fff; border-radius: 6px; font-size: .68rem; font-weight: 700; padding: 3px 7px; cursor: pointer; color: var(--ink); }
+        .img-card .img-tools button:hover { border-color: var(--li-blue); color: var(--li-blue); }
+        .img-actions { padding: 2px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+        /* ---------- Floating chat dock ---------- */
+        .chat-dock {
+            position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+            width: min(760px, calc(100vw - 16px)); z-index: 45;
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            box-shadow: 0 10px 36px rgba(16,24,40,.2); overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+        .chat-dock-head {
+            display: flex; align-items: center; gap: 8px; width: 100%; border: 0; cursor: pointer;
+            background: #f7f9fb; color: var(--muted); padding: 7px 12px; font-size: .78rem; font-weight: 700;
+            text-align: left; border-bottom: 1px solid #edf0f3;
+        }
+        .chat-dock-head .chev { margin-left: auto; transition: transform .15s; }
+        .chat-dock.open .chat-dock-head .chev { transform: rotate(180deg); }
+        .chat-dock-head .cnt {
+            background: #e3ecf7; color: var(--li-blue); border-radius: 999px; padding: 1px 7px; font-size: .7rem;
+        }
+        .chat-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; max-height: min(34vh, 280px); overflow-y: auto; background: #fff; }
+        .bubble { max-width: 88%; padding: 8px 11px; border-radius: 12px; font-size: .9rem; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+        .bubble.agent { background: #eef3fa; color: var(--ink); align-self: flex-start; border-bottom-left-radius: 4px; }
+        .bubble.user { background: var(--li-blue); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .bubble.error { background: var(--del-bg); color: var(--del); }
+        .chat-row { display: flex; gap: 8px; padding: 8px; background: #fff; }
+        .chat-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; font-size: 1rem; background: #fafbfc; }
+        .chat-row input:focus { outline: 2px solid var(--li-blue); outline-offset: 1px; background: #fff; }
+        .chat-row .btn { flex: none; padding: 10px 16px; }
+        .chat-row input:disabled { opacity: .6; }
+        body.has-dock .wrap { padding-bottom: 140px; }
+        body.has-dock #toast { bottom: 110px; }
+
+        /* ---------- Settings dialog ---------- */
+        dialog.settings {
+            border: 0; border-radius: 14px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
+            box-shadow: 0 20px 60px rgba(0,0,0,.3); color: var(--ink);
+        }
+        dialog.settings::backdrop { background: rgba(10,20,30,.5); }
+        .settings-head { background: var(--li-blue); color: #fff; padding: 14px 16px; display: flex; align-items: center; position: sticky; top: 0; z-index: 1; }
+        .settings-head h2 { margin: 0; font-size: 1.08rem; }
+        .settings-head button { margin-left: auto; background: transparent; border: 0; color: #fff; font-size: 1.3rem; cursor: pointer; line-height: 1; }
+        .settings-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+        .settings-body label { font-size: .82rem; font-weight: 700; display: block; margin-bottom: 4px; }
+        .settings-body select, .settings-body input[type="text"], .settings-body input[type="password"], .settings-body input[type="url"], .settings-body input:not([type]) {
+            width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; background: #fff; color: var(--ink);
+        }
+        .settings-body select:focus, .settings-body input:focus { outline: 2px solid var(--li-blue); outline-offset: 1px; }
+        .settings-sec { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; margin-top: 2px; }
+        .brand-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .brand-grid label { font-size: .74rem; font-weight: 600; color: var(--muted); margin: 0; text-align: center; }
+        .brand-grid input[type="color"] { width: 100%; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+        .settings-note { font-size: .8rem; color: var(--muted); background: #f6f8fa; border-radius: 8px; padding: 9px 11px; }
+        .settings-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 0 16px 16px; flex-wrap: wrap; }
+        .settings-actions .left { margin-right: auto; }
+
+        /* ---------- Toast ---------- */
+        #toast {
+            position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+            background: #101826; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem;
+            opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; max-width: 90vw; text-align: center;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* ---------- Mobile ---------- */
+        @media screen and (max-width: 900px) {
+            .wrap { padding: 10px; }
+            .posts-grid { display: block; touch-action: pan-y; }
+            .post-card { display: none; margin-bottom: 12px; }
+            .post-card.active { display: flex; animation: cardIn .18s ease-out; }
+            .post-pager { display: flex; }
+            .choice-grid { grid-template-columns: 1fr; }
+            .series-fields { grid-template-columns: 1fr; }
+            .wizard-panel { padding: 13px; }
+            .stepper { gap: 3px; }
+            .stepper .st { padding: 3px 7px; font-size: .72rem; }
+            .stepper .sep { display: none; }
+            .chat-dock { width: calc(100vw - 12px); bottom: 8px; }
+            .chat-row .btn { padding: 10px 13px; }
+            .brand { font-size: .98rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            * { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-bar">
+        <div class="brand">LinkedIn Post Optimizer <span class="ver">v4</span></div>
+        <button class="bar-ghost" id="new-project" hidden>New project</button>
+        <button class="gear-btn" id="open-settings" aria-label="Settings" title="Settings">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+    </header>
+
+    <main class="wrap">
+        <nav class="stepper" id="stepper" aria-label="Progress">
+            <span class="st" data-step="type"><span class="n">1</span>Choose</span>
+            <span class="sep">›</span>
+            <span class="st" data-step="compose"><span class="n">2</span>Write</span>
+            <span class="sep">›</span>
+            <span class="st" data-step="working"><span class="n">3</span>Agent edits</span>
+            <span class="sep">›</span>
+            <span class="st" data-step="results"><span class="n">4</span>Results</span>
+        </nav>
+
+        <!-- ============ STEP 1: TYPE ============ -->
+        <section class="wizard-panel" id="step-type">
+            <h1 class="panel-title">What are you working on?</h1>
+            <p class="panel-sub">The agent will edit your words in a live loop, keeping your voice. Have a screenshot? Attach it and the agent can write the post around it.</p>
+            <div class="choice-grid">
+                <button class="choice-card" id="choose-single" type="button">
+                    <span class="ico" aria-hidden="true">✍️</span>
+                    <span class="ct">One post</span>
+                    <span class="cd">Paste, dictate, or attach a screenshot. The agent shapes it for the LinkedIn feed.</span>
+                </button>
+                <button class="choice-card" id="choose-series" type="button">
+                    <span class="ico" aria-hidden="true">🗂️</span>
+                    <span class="ct">A series of posts</span>
+                    <span class="cd">Add several drafts with a shared goal. The agent edits them one by one. They stay saved so you can post them over time.</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ============ STEP 2: COMPOSE ============ -->
+        <section class="wizard-panel" id="step-compose" hidden>
+            <h1 class="panel-title" id="compose-title">Your draft</h1>
+            <p class="panel-sub" id="compose-sub">Paste or type what you have so far. You can also dictate it with the microphone button.</p>
+            <div class="series-fields" id="series-fields" hidden>
+                <input id="series-title" placeholder="Series name (optional)" aria-label="Series name">
+                <input id="series-goal" placeholder="Series goal or shared context (optional)" aria-label="Series goal or shared context">
+            </div>
+            <div id="compose-drafts"></div>
+            <div class="compose-actions">
+                <button class="btn" id="compose-add" type="button" hidden>+ Add another post</button>
+                <span class="spacer"></span>
+                <button class="btn ghost" id="compose-back" type="button">Back</button>
+                <button class="btn primary" id="compose-start" type="button">Let the agent edit →</button>
+            </div>
+            <p class="foot-note" style="margin:10px 0 0">Voice dictation uses your browser's speech recognition. It works best on Chrome on Android.</p>
+        </section>
+
+        <!-- ============ STEP 3 + 4: POSTS ============ -->
+        <section id="step-posts" hidden>
+            <div id="post-pager" class="post-pager" aria-label="Post navigation">
+                <button class="pager-btn" type="button" data-role="prev" aria-label="Previous post">‹</button>
+                <div class="pager-mid">
+                    <div class="pager-dots" data-role="dots"></div>
+                    <div class="pager-label" data-role="pagelabel"></div>
+                </div>
+                <button class="pager-btn" type="button" data-role="next" aria-label="Next post">›</button>
+            </div>
+            <div id="posts-grid" class="posts-grid"></div>
+        </section>
+    </main>
+
+    <!-- ============ SETTINGS DIALOG ============ -->
+    <dialog class="settings" id="settings-dialog">
+        <form method="dialog" id="settings-form">
+            <div class="settings-head">
+                <h2>Settings</h2>
+                <button type="button" id="settings-close" aria-label="Close">✕</button>
+            </div>
+            <div class="settings-body">
+                <div class="settings-sec" style="border-top:0;padding-top:0;margin-top:0">AI provider (bring your own key)</div>
+                <div>
+                    <label for="s-provider">Provider</label>
+                    <select id="s-provider"></select>
+                </div>
+                <div>
+                    <label for="s-model">Model</label>
+                    <input id="s-model" list="s-model-list" autocomplete="off" spellcheck="false">
+                    <datalist id="s-model-list"></datalist>
+                </div>
+                <div id="s-key-wrap">
+                    <label for="s-key">API key</label>
+                    <input id="s-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key">
+                </div>
+                <div id="s-base-wrap" hidden>
+                    <label for="s-base">Base URL (OpenAI-compatible server)</label>
+                    <input id="s-base" type="url" autocomplete="off" spellcheck="false" placeholder="http://localhost:11434/v1">
+                </div>
+                <div class="settings-note" id="s-note"></div>
+
+                <div class="settings-sec">Preview profile</div>
+                <div>
+                    <label for="s-name">Name in preview</label>
+                    <input id="s-name" autocomplete="off" maxlength="60" placeholder="Your Name">
+                </div>
+                <div>
+                    <label for="s-headline">Headline in preview</label>
+                    <input id="s-headline" autocomplete="off" maxlength="90" placeholder="Your headline">
+                </div>
+
+                <div class="settings-sec">Brand colors (used in post images)</div>
+                <div class="brand-grid">
+                    <label>Primary<input type="color" id="s-brand-primary" aria-label="Primary color"></label>
+                    <label>Accent<input type="color" id="s-brand-accent" aria-label="Accent color"></label>
+                    <label>Background<input type="color" id="s-brand-bg" aria-label="Background color"></label>
+                    <label>Text<input type="color" id="s-brand-ink" aria-label="Text color"></label>
+                </div>
+                <div>
+                    <button type="button" class="btn small ghost" id="s-brand-reset">Reset brand colors</button>
+                </div>
+
+                <div class="settings-note">
+                    Keys and settings stay in this browser's local storage. Keys are sent only to the provider you pick, directly from your browser. On a shared device, clear your key when done.
+                </div>
+            </div>
+            <div class="settings-actions">
+                <button type="button" class="btn ghost left" id="s-clear">Clear key</button>
+                <button type="button" class="btn ghost" id="settings-cancel">Cancel</button>
+                <button type="button" class="btn primary" id="s-save">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="chat-dock" id="chat-dock" hidden>
+        <button class="chat-dock-head" id="chat-toggle" type="button" aria-expanded="false">
+            <span class="chat-title">Keep working with the agent</span>
+            <span class="cnt" id="chat-count" hidden>0</span>
+            <span class="chev" aria-hidden="true">▴</span>
+        </button>
+        <div class="chat-list" id="chat-list" hidden></div>
+        <div class="chat-row">
+            <input id="chat-input" placeholder="Add context or ask for a change…" aria-label="Message the agent" autocomplete="off">
+            <button class="btn primary" id="chat-send" type="button">Send</button>
+        </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        'use strict';
+
+        /* =====================================================================
+           SHARED HELPERS
+           ===================================================================== */
+        const $ = (id) => document.getElementById(id);
+        const toastEl = $('toast');
+        let toastTimer = null;
+        function toast(msg, ms) {
+            toastEl.textContent = msg;
+            toastEl.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 2600);
+        }
+        function uid() { return 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
+        function esc(str) {
+            return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function xmlEsc(str) {
+            return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+        }
+        async function copyText(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through */ }
+            }
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '-9999px';
+                document.body.appendChild(ta);
+                ta.focus(); ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                return ok;
+            } catch (e) { return false; }
+        }
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+        function clampText(str, max) {
+            str = String(str || '').replace(/\s+/g, ' ').trim();
+            if (str.length <= max) return str;
+            return str.slice(0, max - 1).replace(/\s+\S*$/, '') + '…';
+        }
+
+        const AVATAR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="#6b7d92"/><path d="M3.6 21c.6-4 4.1-6.4 8.4-6.4s7.8 2.4 8.4 6.4v.4H3.6V21z" fill="#6b7d92"/></svg>';
+
+        /* =====================================================================
+           PROVIDERS & SETTINGS (BYOK)
+           ===================================================================== */
+        const PROVIDERS = {
+            gemini: {
+                label: 'Google Gemini',
+                needsKey: true,
+                models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'],
+                keyPlaceholder: 'AIza… or AQ.…',
+                note: 'Default is the small, low-cost flash-lite model. Get a key at aistudio.google.com. Free tier works for this tool.'
+            },
+            openai: {
+                label: 'OpenAI',
+                needsKey: true,
+                models: ['gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4o-mini'],
+                keyPlaceholder: 'sk-…',
+                note: 'Default is the small, low-cost nano model. Get a key at platform.openai.com. Billing must be enabled on your account.'
+            },
+            anthropic: {
+                label: 'Anthropic Claude',
+                needsKey: true,
+                models: ['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-opus-4-1'],
+                keyPlaceholder: 'sk-ant-…',
+                note: 'Default is the small, fast Haiku model. Get a key at console.anthropic.com. Calls go straight from this page to Anthropic.'
+            },
+            openrouter: {
+                label: 'OpenRouter',
+                needsKey: true,
+                base: 'https://openrouter.ai/api/v1',
+                models: ['google/gemini-3.5-flash-lite', 'google/gemini-2.5-flash-lite', 'openai/gpt-4.1-nano', 'anthropic/claude-sonnet-4.5'],
+                keyPlaceholder: 'sk-or-…',
+                note: 'Default is the small Gemini flash-lite model. One key for many models. Get a key at openrouter.ai/keys.'
+            },
+            groq: {
+                label: 'Groq',
+                needsKey: true,
+                base: 'https://api.groq.com/openai/v1',
+                models: ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile'],
+                keyPlaceholder: 'gsk_…',
+                note: 'Default is the small, fast 8B model. Get a key at console.groq.com/keys.'
+            },
+            ollama: {
+                label: 'Local model (Ollama / OpenAI-compatible)',
+                needsKey: false,
+                base: 'http://localhost:11434/v1',
+                showBase: true,
+                models: ['llama3.2:3b', 'qwen2.5:3b', 'llama3.1:8b'],
+                keyPlaceholder: '',
+                note: 'Default is a small 3B model, which fits this job. Use any local or self-hosted OpenAI-compatible server. On a phone this usually needs a reachable server address. If the page is on HTTPS, the server must allow cross-origin requests (OLLAMA_ORIGINS).'
+            }
+        };
+        const SETTINGS_KEY = 'lpo4_settings_v2';
+        const PROJECT_KEY = 'lpo4_project_v2';
+        const OLD_KEYS = ['lpo4_settings_v1', 'lpo4_posts_v1', 'lpo4_mode'];
+        const DEFAULT_BRAND = { primary: '#0a66c2', accent: '#f59e0b', bg: '#ffffff', ink: '#0f172a' };
+
+        function normHex(v, fallback) {
+            v = String(v || '').trim();
+            return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : fallback;
+        }
+        function loadSettings() {
+            const def = { provider: 'gemini', keys: {}, models: {}, bases: {}, profile: { name: '', headline: '' }, brand: Object.assign({}, DEFAULT_BRAND) };
+            try {
+                let rawStr = localStorage.getItem(SETTINGS_KEY);
+                if (!rawStr) {
+                    // One-time carry over from the first v4 settings (provider, keys, profile).
+                    const old = JSON.parse(localStorage.getItem('lpo4_settings_v1') || 'null');
+                    if (old) rawStr = JSON.stringify(old);
+                }
+                const raw = JSON.parse(rawStr || '{}');
+                const brand = raw.brand || {};
+                return {
+                    provider: raw.provider && PROVIDERS[raw.provider] ? raw.provider : def.provider,
+                    keys: raw.keys || {},
+                    models: raw.models || {},
+                    bases: raw.bases || {},
+                    profile: {
+                        name: (raw.profile && raw.profile.name) || '',
+                        headline: (raw.profile && raw.profile.headline) || ''
+                    },
+                    brand: {
+                        primary: normHex(brand.primary, DEFAULT_BRAND.primary),
+                        accent: normHex(brand.accent, DEFAULT_BRAND.accent),
+                        bg: normHex(brand.bg, DEFAULT_BRAND.bg),
+                        ink: normHex(brand.ink, DEFAULT_BRAND.ink)
+                    }
+                };
+            } catch (e) { return def; }
+        }
+        function saveSettingsToStorage() {
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+                OLD_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+            } catch (e) { /* storage full or blocked */ }
+        }
+        let settings = loadSettings();
+        function getModel(provider) {
+            return settings.models[provider] || PROVIDERS[provider].models[0];
+        }
+        function getKey(provider) {
+            return (settings.keys[provider] || '').trim();
+        }
+        function getBase(provider) {
+            return (settings.bases[provider] || PROVIDERS[provider].base || '').trim().replace(/\/+$/, '');
+        }
+        function hasProviderKey() {
+            const cfg = PROVIDERS[settings.provider];
+            return !cfg.needsKey || !!getKey(settings.provider);
+        }
+
+        /* =====================================================================
+           STREAMING API CLIENTS
+           ===================================================================== */
+        async function readSSE(response, onData) {
+            if (!response.body || !response.body.getReader) {
+                const text = await response.text();
+                text.split('\n').forEach(line => {
+                    line = line.trim();
+                    if (line.indexOf('data:') === 0) onData(line.slice(5).trim());
+                });
+                return;
+            }
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = '';
+            while (true) {
+                const chunk = await reader.read();
+                if (chunk.done) break;
+                buf += decoder.decode(chunk.value, { stream: true });
+                let idx;
+                while ((idx = buf.indexOf('\n')) >= 0) {
+                    const line = buf.slice(0, idx).trim();
+                    buf = buf.slice(idx + 1);
+                    if (line.indexOf('data:') === 0) onData(line.slice(5).trim());
+                }
+            }
+            const rest = buf.trim();
+            if (rest.indexOf('data:') === 0) onData(rest.slice(5).trim());
+        }
+        async function readError(response) {
+            let detail = '';
+            try {
+                const text = await response.text();
+                try {
+                    const j = JSON.parse(text);
+                    detail = (j.error && (j.error.message || j.error)) || j.message || text;
+                } catch (e) { detail = text; }
+            } catch (e) { /* ignore */ }
+            detail = String(detail || '').slice(0, 400).trim();
+            return 'HTTP ' + response.status + (detail ? ': ' + detail : '');
+        }
+
+        async function streamGemini(system, messages, model, key, onDelta) {
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(key);
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    system_instruction: { parts: [{ text: system }] },
+                    contents: messages.map(m => ({
+                        role: m.role === 'assistant' ? 'model' : 'user',
+                        parts: [{ text: m.content }].concat((m.images || []).map(img => ({ inline_data: { mime_type: img.mime, data: img.data } })))
+                    })),
+                    generationConfig: { temperature: 0.4, maxOutputTokens: 4096 }
+                })
+            });
+            if (!res.ok) throw new Error(await readError(res));
+            let full = '';
+            await readSSE(res, (data) => {
+                if (!data || data === '[DONE]') return;
+                let j;
+                try { j = JSON.parse(data); } catch (e) { return; }
+                if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+                const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+                const text = parts.map(p => p.text || '').join('');
+                if (text) { full += text; onDelta(text, full); }
+            });
+            return full;
+        }
+
+        async function streamAnthropic(system, messages, model, key, onDelta) {
+            if (!key) throw new Error('Add your Anthropic API key in settings.');
+            const res = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': key,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true'
+                },
+                body: JSON.stringify({
+                    model: model,
+                    max_tokens: 4096,
+                    temperature: 0.4,
+                    system: system,
+                    messages: messages.map(m => {
+                        const role = m.role === 'assistant' ? 'assistant' : 'user';
+                        if (!m.images || !m.images.length) return { role: role, content: m.content };
+                        return {
+                            role: role,
+                            content: [{ type: 'text', text: m.content }].concat(m.images.map(img => ({ type: 'image', source: { type: 'base64', media_type: img.mime, data: img.data } })))
+                        };
+                    }),
+                    stream: true
+                })
+            });
+            if (!res.ok) throw new Error(await readError(res));
+            let full = '';
+            await readSSE(res, (data) => {
+                if (!data) return;
+                let j;
+                try { j = JSON.parse(data); } catch (e) { return; }
+                if (j.type === 'error') throw new Error((j.error && j.error.message) || 'Anthropic stream error');
+                if (j.type === 'content_block_delta' && j.delta && j.delta.text) {
+                    full += j.delta.text;
+                    onDelta(j.delta.text, full);
+                }
+            });
+            return full;
+        }
+
+        async function streamOpenAICompatible(base, system, messages, model, key, extraHeaders, onDelta) {
+            const headers = { 'Content-Type': 'application/json' };
+            if (key) headers['Authorization'] = 'Bearer ' + key;
+            if (extraHeaders) Object.assign(headers, extraHeaders);
+            const res = await fetch(base + '/chat/completions', {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({
+                    model: model,
+                    temperature: 0.4,
+                    stream: true,
+                    messages: [{ role: 'system', content: system }].concat(
+                        messages.map(m => {
+                            const role = m.role === 'assistant' ? 'assistant' : 'user';
+                            if (!m.images || !m.images.length) return { role: role, content: m.content };
+                            return {
+                                role: role,
+                                content: [{ type: 'text', text: m.content }].concat(m.images.map(img => ({ type: 'image_url', image_url: { url: img.dataUrl } })))
+                            };
+                        })
+                    )
+                })
+            });
+            if (!res.ok) throw new Error(await readError(res));
+            let full = '';
+            await readSSE(res, (data) => {
+                if (!data || data === '[DONE]') return;
+                let j;
+                try { j = JSON.parse(data); } catch (e) { return; }
+                if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+                const delta = j.choices && j.choices[0] && j.choices[0].delta;
+                const text = (delta && (delta.content || '')) || '';
+                if (text) { full += text; onDelta(text, full); }
+            });
+            return full;
+        }
+
+        async function streamProvider(system, messages, onDelta) {
+            const provider = settings.provider;
+            const cfg = PROVIDERS[provider];
+            const model = getModel(provider);
+            const key = getKey(provider);
+            if (cfg.needsKey && !key) {
+                throw new Error('Add your ' + cfg.label + ' API key in settings first.');
+            }
+            if (provider === 'gemini') return streamGemini(system, messages, model, key, onDelta);
+            if (provider === 'anthropic') return streamAnthropic(system, messages, model, key, onDelta);
+            if (provider === 'ollama') {
+                const base = getBase(provider);
+                if (!base) throw new Error('Add the base URL for your local server in settings.');
+                return streamOpenAICompatible(base, system, messages, model, key, null, onDelta);
+            }
+            const base = getBase(provider);
+            const extra = provider === 'openrouter' ? {
+                'HTTP-Referer': location.origin || 'https://spuds0588.github.io',
+                'X-Title': 'LinkedIn Post Optimizer'
+            } : null;
+            return streamOpenAICompatible(base, system, messages, model, key, extra, onDelta);
+        }
+
+        /* =====================================================================
+           AGENT PROMPTS (voice-preserving editor)
+           ===================================================================== */
+        const FORMAT_RULES = [
+            '### Supported Unicode formatting (LinkedIn has no markdown)',
+            'Bold: 𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭 𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝗺𝘅𝘆𝘇',
+            'Italic: 𝘈𝘉𝘊𝘋𝘌𝘍𝘎𝘏𝘐𝘑𝘒𝘓𝘔𝘕𝘖𝘗𝘘𝘙𝘚𝘛𝘜𝘝𝘞𝘟𝘠𝘡 𝘢𝘣𝘤𝘥𝘦𝘧𝘨𝘩𝘪𝘫𝘬𝘭𝘮𝘯𝘰𝘱𝘲𝘳𝘴𝘵𝘶𝘷𝘸𝘹𝘺𝘻',
+            'Bullets: ● ◉ ○ ▪ ◇ ◆ ► ▷',
+            'Numbered: ① ② ③ ④ ⑤ (up to ⑳)',
+            'Arrows: → ⇾ ➤ ➔ ➡',
+            'Checkmarks: ✓ ✔ ☑   Stars: ★ ☆ ✦ ✧   Hearts: ❤ ❥ ♥',
+            'Separators: — • ⋆   Ellipsis: …',
+            'If you use underline or strikethrough characters, copy these exact forms:',
+            'Underline: 𝙰̲𝙱̲𝙲̲𝙳̲𝙴̲𝙵̲𝙶̲𝙷̲𝙸̲𝙹̲𝙺̲𝙻̲𝙼̲𝙽̲𝙾̲𝙿̲𝚀̲𝚁̲𝚂̲𝚃̲𝚄̲𝚅̲𝚆̲𝚇̲𝚈̲𝚉̲ 𝚊̲𝚋̲𝚌̲𝚍̲𝚎̲𝚏̲𝚐̲𝚑̲𝚒̲𝚓̲𝚔̲𝚕̲𝚖̲𝚗̲𝚘̲𝚙̲𝚚̲𝚛̲𝚜̲𝚝̲𝚞̲𝚟̲𝚠̲𝚡̲𝚢̲𝚣̲',
+            'Strikethrough: 𝙰̶𝙱̶𝙲̶𝙳̶𝙴̶𝙵̶𝙶̶𝙷̶𝙸̶𝙹̶𝙺̶𝙻̶𝙼̶𝙽̶𝙾̶𝙿̶𝚀̶𝚁̶𝚂̶𝚃̶𝚄̶𝚅̶𝚆̶𝚇̶𝚈̶𝚉̶ 𝚊̶𝚋̶𝚌̶𝚍̶𝚎̶𝚏̶𝚐̶𝚑̶𝚒̶𝚓̶𝚔̶𝚕̶𝚖̶𝚗̶𝚘̶𝚙̶𝚚̶𝚛̶𝚜̶𝚝̶𝚞̶𝚟̶𝚠̶𝚡̶𝚢̶𝚣̶'
+        ].join('\n');
+
+        function buildSystemPrompt(seriesTitle, seriesGoal, opts) {
+            let prompt = [
+                'You are an experienced LinkedIn editor and social media manager. You help the user make their own LinkedIn draft better. You teach while you edit, so the writer learns what makes a post work.',
+                '',
+                '### Hard rules (the user\'s voice is the most important thing)',
+                '* Act as a structurer and formatter, NOT a re-writer or co-writer.',
+                '* Do NOT add words, phrases, or ideas that are not in the user\'s draft or their feedback.',
+                '* Do NOT change their wording, rephrase sentences, or "polish" their language.',
+                '* DO fix spelling errors.',
+                '* You MUST preserve the original voice, cadence, and asides (parentheticals, personal thoughts).',
+                '* If the user gives feedback, follow it. Feedback overrides these default rules only where the user asks for it.',
+                '',
+                '### What to improve',
+                '1. Find the strongest hook in the existing text and move it to the beginning, above the fold.',
+                '2. Break text into short paragraphs with blank lines so it is easy to scan.',
+                '3. Use emojis and unicode formatting on the user\'s existing words for emphasis. Do NOT use the rocket emoji.',
+                '4. Keep a compelling first line (title or hook) that grabs attention.',
+                '5. Add a few relevant hashtags at the end.',
+                '6. Keep the post within about 3000 characters. LinkedIn limit is 3000.',
+                '',
+                FORMAT_RULES,
+                '',
+                '### Output format (strict — you work in an edit loop)',
+                'You edit the post in small steps. Each reply makes ONE tool call and nothing else.',
+                '',
+                'Option A — apply an edit. Reply with these two tags only:',
+                '<direction>One or two short sentences: what you changed and WHY, to teach the writer. Plain text, no markdown, no tags.</direction>',
+                '<post>The COMPLETE current post after your edit, ready for LinkedIn. Plain text. No markdown code fences. Carry over all text you are not changing.</post>',
+                '',
+                'Option B — finish. Reply with:',
+                '<direction>One or two short sentences with your final summary, and why the post now works.</direction><done/>',
+                '',
+                'After each edit, the app applies your post and sends back a tool result. Check it, fix errors if needed, then edit again or finish.',
+                'Use 1 to 3 edits. Do not make an edit that changes nothing. Start with the strongest hook and structure, then fix formatting and hashtags.',
+                'In <direction>, always explain your reasoning in simple terms so the writer learns from it.',
+                ''
+            ].join('\n');
+            if (seriesTitle || seriesGoal) {
+                prompt += '\n### Series context\n';
+                if (seriesTitle) prompt += 'Series name: ' + seriesTitle + '\n';
+                if (seriesGoal) prompt += 'Series goal / shared context: ' + seriesGoal + '\n';
+                prompt += 'This post is one part of a series. Keep it consistent with the series, but do not repeat content from other posts.\n';
+            }
+            if (opts && opts.writeFromAttachments) {
+                prompt += '\n### Writing from attachments (no draft text)\n';
+                prompt += 'The user gave no draft. They attached images or files, and you write the post about them.\n';
+                prompt += 'Describe only what you can see or read in the attachments. Do not invent facts, names, places, or numbers.\n';
+                prompt += 'Use a strong first line, short paragraphs, unicode formatting where useful, and a few hashtags. Keep it within about 3000 characters.\n';
+                prompt += 'For this task, follow the user\'s feedback and the rules above, but the rule about not adding new words does not apply.\n';
+            }
+            return prompt;
+        }
+
+        function buildUserPrompt(post, feedback) {
+            const parts = [];
+            const atts = post.attachments || [];
+            const textAtts = atts.filter(a => a.kind === 'text');
+            const imgCount = atts.filter(a => a.kind === 'image').length;
+            const original = (post.original || '').trim();
+            if (original) {
+                parts.push('My original draft (keep my voice):');
+                parts.push('"""' + original + '"""');
+            } else {
+                parts.push('My draft is empty. Write a LinkedIn post based on the attached content.');
+            }
+            const current = (post.current || '').trim();
+            if (current && current !== original) {
+                parts.push('');
+                parts.push('The post as it is right now (this includes edits already applied):');
+                parts.push('"""' + current + '"""');
+            }
+            if (atts.length) {
+                parts.push('');
+                parts.push('Attached: ' + imgCount + ' image' + (imgCount === 1 ? '' : 's') + ' and ' + textAtts.length + ' text file' + (textAtts.length === 1 ? '' : 's') + '. Use them as context for the post. Do not invent details that are not in them.');
+                textAtts.forEach(a => {
+                    parts.push('');
+                    parts.push('Attached text file "' + a.name + '":');
+                    parts.push('"""' + a.text + '"""');
+                });
+            }
+            if (feedback && feedback.trim()) {
+                parts.push('');
+                parts.push('My feedback for this round:');
+                parts.push('"""' + feedback.trim() + '"""');
+            } else if (original) {
+                parts.push('');
+                parts.push('This is the first pass. Improve structure, hook, formatting, and hashtags. Explain your reasoning in <direction>.');
+            } else {
+                parts.push('');
+                parts.push('Write the first version now. Explain your reasoning in <direction>.');
+            }
+            parts.push('');
+            parts.push('Start now. Make your first edit with <direction> and <post>, or finish with <direction> and <done/>.');
+            return parts.join('\n');
+        }
+
+        /* ----- Visual / image prompts ----- */
+        const VISUAL_STYLES = {
+            highlight: {
+                label: 'One highlight card',
+                desc: 'A single image with your strongest line and one highlighted phrase.'
+            },
+            carousel: {
+                label: 'Carousel',
+                desc: 'Three to five cards that walk through the post, line by line.'
+            },
+            list: {
+                label: 'List card',
+                desc: 'One image with the main points from your post as a short list.'
+            }
+        };
+        const VISUAL_COMMON_RULES = [
+            'Use ONLY the writer\'s own words from the post. Do not invent words, facts, numbers, or ideas.',
+            'Never add labels or editorial tags such as THE HOOK, THE POINT, THE PROBLEM, SLIDE 1, or YOUR TURN. Show only the content.',
+            'Copy phrases word for word. Each title must be a complete sentence or clause from the post. Never start mid-sentence or cut a sentence in half.',
+            'Keep the writer\'s capitalization. No markdown, no code fences, no tags inside the JSON. Double quotes only.',
+            'The app adds brand colors, the writer\'s name, and page numbers. Do not output colors or page numbers.'
+        ].join('\n');
+
+        function buildVisualSystemPrompt(style) {
+            const lines = ['You are a LinkedIn visual designer who turns a writer\'s own post into clean text images.'];
+            if (style === 'highlight') {
+                lines.push('Task: one single attention card with the strongest line from the post.');
+                lines.push('', '### Output format (strict)', 'Reply with one tag only, containing valid JSON:', '<visuals>{"slides":[{"title":"...","highlight":"...","body":"..."}]}</visuals>', '', '### Rules');
+                lines.push('* Exactly one slide.');
+                lines.push('* "title": the strongest complete sentence or line from the post, copied word for word, at most 16 words.');
+                lines.push('* "highlight": 2 to 5 words copied exactly from the title to emphasize. Can be empty.');
+                lines.push('* "body": 0 to 2 short complete lines copied word for word from the post. Can be empty.');
+            } else if (style === 'carousel') {
+                lines.push('Task: a short carousel that walks through the post.');
+                lines.push('', '### Output format (strict)', 'Reply with one tag only, containing valid JSON:', '<visuals>{"slides":[{"title":"...","body":"..."}]}</visuals>', '', '### Rules');
+                lines.push('* Make 3 to 5 slides.');
+                lines.push('* "title": one complete sentence or clause copied word for word from the post, at most 12 words.');
+                lines.push('* "body": 0 to 2 short lines copied word for word from the post. Can be empty.');
+                lines.push('* Slide 1 is the hook (the strongest complete line). The last slide is the closing question or call to action if the post has one.');
+            } else {
+                lines.push('Task: one card that shows the main points of the post as a short list.');
+                lines.push('', '### Output format (strict)', 'Reply with one tag only, containing valid JSON:', '<visuals>{"slides":[{"title":"...","items":["...","..."]}]}</visuals>', '', '### Rules');
+                lines.push('* Exactly one slide.');
+                lines.push('* "title": a complete line from the post, copied word for word, at most 12 words.');
+                lines.push('* "items": 3 to 6 short points copied word for word from the post (use its list lines or key lines), at most 8 words each. No bullet symbols, numbers, or labels at the start.');
+            }
+            lines.push('', '### Shared rules', VISUAL_COMMON_RULES, '');
+            return lines.join('\n');
+        }
+        function buildVisualUserPrompt(post, style) {
+            const b = settings.brand;
+            const name = settings.profile.name || 'the writer';
+            const headline = settings.profile.headline || '';
+            const label = (VISUAL_STYLES[style] || VISUAL_STYLES.highlight).label;
+            return [
+                'Turn this LinkedIn post into images. Style: ' + label + '.',
+                '',
+                'Post:',
+                '"""' + (post.current || '').trim() + '"""',
+                '',
+                'Writer: ' + name + (headline ? ' (' + headline + ')' : ''),
+                'Brand colors (applied by the app): primary ' + b.primary + ', accent ' + b.accent + ', background ' + b.bg + ', text ' + b.ink,
+                '',
+                'Reply with <visuals>{...}</visuals> only.'
+            ].join('\n');
+        }
+        function parseVisuals(raw, style) {
+            let s = String(raw || '');
+            const m = s.match(/<\s*visuals\s*>([\s\S]*?)<\s*\/\s*visuals\s*>/i);
+            if (m) s = m[1];
+            s = s.replace(/```[a-zA-Z]*/g, '').replace(/```/g, '').trim();
+            const start = s.indexOf('{'), end = s.lastIndexOf('}');
+            if (start < 0 || end <= start) return null;
+            let j;
+            try { j = JSON.parse(s.slice(start, end + 1)); } catch (e) { return null; }
+            const arr = j && Array.isArray(j.slides) ? j.slides : null;
+            if (!arr) return null;
+            const slides = [];
+            arr.forEach(item => {
+                if (!item || typeof item !== 'object') return;
+                const title = clampText(item.title || '', 140);
+                if (!title) return;
+                if (style === 'highlight') {
+                    slides.push({ title: title, highlight: clampText(item.highlight || '', 60), body: clampText(item.body || '', 130) });
+                } else if (style === 'carousel') {
+                    slides.push({ title: title, body: clampText(item.body || '', 130) });
+                } else {
+                    const src = Array.isArray(item.items) ? item.items : String(item.body || '').split(/\n+/);
+                    const items = src.map(it => clampText(it || '', 70)).filter(Boolean).slice(0, 6);
+                    if (items.length) slides.push({ title: title, items: items });
+                }
+            });
+            if (!slides.length) return null;
+            if (style === 'highlight' || style === 'list') return slides.slice(0, 1);
+            return slides.slice(0, 6);
+        }
+        function postParagraphs(post) {
+            const text = (post.current || '').trim();
+            return text.split(/\n\s*\n/).map(p => p.replace(/\s+/g, ' ').trim()).filter(p => p && !/^(#\w+\s*)+$/.test(p));
+        }
+        function fallbackSlides(post, style) {
+            const paras = postParagraphs(post);
+            if (!paras.length) return [];
+            const isQuestion = (s) => /\?\s*$/.test(s) || /\?\s*#/.test(s);
+            if (style === 'list') {
+                const bullets = [];
+                (post.current || '').split(/\n/).forEach(line => {
+                    const trimmed = line.trim();
+                    const t = trimmed.replace(/^(?:[-•●▪◦*]|\d+[.)])\s+/, '').replace(/\s+/g, ' ').trim();
+                    if (!t || /^(#\w+\s*)+$/.test(t)) return;
+                    if (t !== trimmed && bullets.indexOf(t) < 0) bullets.push(t);
+                });
+                const items = bullets.slice(0, 6);
+                if (items.length < 2) return [];
+                return [{ title: clampText(paras[0], 110), items: items.map(i => clampText(i, 70)) }];
+            }
+            if (style === 'highlight') {
+                const slide = { title: clampText(paras[0], 140), highlight: '', body: '' };
+                if (paras.length > 1) slide.body = clampText(paras[1], 130);
+                return [slide];
+            }
+            const slides = [];
+            const lastIsQuestion = paras.length > 1 && isQuestion(paras[paras.length - 1]);
+            slides.push({ title: clampText(paras[0], 110), body: '' });
+            const middle = paras.slice(1, lastIsQuestion ? -1 : undefined);
+            middle.slice(0, 3).forEach(p => slides.push({ title: clampText(p, 110), body: '' }));
+            if (lastIsQuestion) slides.push({ title: clampText(paras[paras.length - 1], 110), body: '' });
+            return slides.slice(0, 5);
+        }
+
+        /* ----- Tag parsing & text diff ----- */
+        function extractTags(raw) {
+            const out = { direction: '', post: '', hasPost: false, done: false };
+            const dirOpen = raw.search(/<\s*direction\s*>/i);
+            if (dirOpen >= 0) {
+                const rest = raw.slice(dirOpen).replace(/^<\s*direction\s*>/i, '');
+                const end = rest.search(/<\s*\/\s*direction\s*>/i);
+                out.direction = (end >= 0 ? rest.slice(0, end) : rest);
+            }
+            const postOpen = raw.search(/<\s*post\s*>/i);
+            if (postOpen >= 0) {
+                out.hasPost = true;
+                const rest = raw.slice(postOpen).replace(/^<\s*post\s*>/i, '');
+                const end = rest.search(/<\s*\/\s*post\s*>/i);
+                out.post = end >= 0 ? rest.slice(0, end) : rest;
+                out.done = end >= 0;
+            }
+            return out;
+        }
+        function cleanDirection(text) {
+            return String(text || '').replace(/<[^>]*>/g, '').replace(/[*_`#]+/g, '').replace(/\s+/g, ' ').trim();
+        }
+        function cleanPost(text) {
+            let t = String(text || '');
+            t = t.replace(/^\s*```[a-zA-Z]*\s*\n?/, '').replace(/\n?\s*```\s*$/, '');
+            return t.replace(/^\n+/, '').replace(/\s+$/, '');
+        }
+        function diffOps(a, b) {
+            const n = a.length, m = b.length;
+            const dp = [];
+            for (let i = 0; i <= n; i++) dp.push(new Uint16Array(m + 1));
+            for (let i = n - 1; i >= 0; i--) {
+                for (let j = m - 1; j >= 0; j--) {
+                    if (a[i] === b[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+                    else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+                }
+            }
+            const ops = [];
+            let i = 0, j = 0;
+            while (i < n && j < m) {
+                if (a[i] === b[j]) { ops.push({ t: 'same', s: a[i] }); i++; j++; }
+                else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ t: 'del', s: a[i] }); i++; }
+                else { ops.push({ t: 'add', s: b[j] }); j++; }
+            }
+            while (i < n) ops.push({ t: 'del', s: a[i++] });
+            while (j < m) ops.push({ t: 'add', s: b[j++] });
+            return ops;
+        }
+        function normPost(t) {
+            return String(t || '').replace(/\r\n/g, '\n').replace(/^\n+/, '').replace(/\s+$/, '');
+        }
+
+        /* =====================================================================
+           PROJECT STATE & PERSISTENCE
+           ===================================================================== */
+        let state = null;
+        let activePostId = null;
+
+        function blankPost(n) {
+            return {
+                id: uid(), title: 'Post ' + n,
+                original: '', current: '',
+                expanded: false, isLong: false, updated: false,
+                visualStyle: 'highlight',
+                attachments: [], steps: [], chat: [], visuals: []
+            };
+        }
+        function fixPost(p, i) {
+            const visuals = Array.isArray(p.visuals) ? p.visuals : [];
+            let visualStyle = ['highlight', 'carousel', 'list'].indexOf(p.visualStyle) >= 0 ? p.visualStyle : '';
+            if (!visualStyle) visualStyle = visuals.length ? 'carousel' : 'highlight';
+            return {
+                id: p.id || uid(),
+                title: p.title || ('Post ' + (i + 1)),
+                original: p.original || '',
+                current: p.current != null ? p.current : (p.original || ''),
+                expanded: !!p.expanded,
+                isLong: false,
+                updated: !!p.updated,
+                visualStyle: visualStyle,
+                attachments: Array.isArray(p.attachments) ? p.attachments.filter(a => a && (a.kind === 'image' || a.kind === 'text') && (a.dataUrl || a.text)).map(a => ({
+                    id: a.id || uid(), kind: a.kind, name: a.name || (a.kind === 'image' ? 'image.jpg' : 'file.txt'),
+                    mime: a.mime || '', dataUrl: a.dataUrl || '', text: a.text || ''
+                })) : [],
+                steps: Array.isArray(p.steps) ? p.steps : [],
+                chat: Array.isArray(p.chat) ? p.chat : [],
+                visuals: visuals
+            };
+        }
+        function newProject() {
+            state = { step: 'type', mode: 'single', seriesTitle: '', seriesGoal: '', posts: [] };
+            activePostId = null;
+        }
+        function loadProject() {
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(PROJECT_KEY) || 'null'); } catch (e) { saved = null; }
+            if (saved && typeof saved === 'object' && Array.isArray(saved.posts) && saved.posts.length && saved.step) {
+                state = {
+                    step: ['type', 'compose', 'working', 'results'].indexOf(saved.step) >= 0 ? saved.step : 'type',
+                    mode: saved.mode === 'series' ? 'series' : 'single',
+                    seriesTitle: saved.seriesTitle || '',
+                    seriesGoal: saved.seriesGoal || '',
+                    posts: saved.posts.map(fixPost)
+                };
+                if (state.step === 'working') state.step = 'results';
+                if (!state.posts.length) state.posts = [blankPost(1)];
+                activePostId = saved.activePostId && state.posts.some(p => p.id === saved.activePostId) ? saved.activePostId : state.posts[0].id;
+            } else {
+                newProject();
+            }
+        }
+        let saveTimer = null;
+        function saveProject() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(saveProjectNow, 150);
+        }
+        function saveProjectNow() {
+            clearTimeout(saveTimer);
+            if (!state) return;
+            try {
+                localStorage.setItem(PROJECT_KEY, JSON.stringify({
+                    step: state.step,
+                    mode: state.mode,
+                    seriesTitle: state.seriesTitle || '',
+                    seriesGoal: state.seriesGoal || '',
+                    activePostId: activePostId,
+                    posts: state.posts.map(p => ({
+                        id: p.id, title: p.title, original: p.original, current: p.current,
+                        expanded: !!p.expanded, updated: !!p.updated,
+                        visualStyle: p.visualStyle || 'highlight',
+                        attachments: p.attachments || [],
+                        steps: p.steps || [], chat: p.chat || [], visuals: p.visuals || []
+                    }))
+                }));
+            } catch (e) { /* storage full or blocked */ }
+        }
+        function getPost(id) {
+            return state.posts.find(p => p.id === id) || null;
+        }
+
+        /* =====================================================================
+           WIZARD NAVIGATION
+           ===================================================================== */
+        const WIZ_ORDER = ['type', 'compose', 'working', 'results'];
+        let cards = {}; // id -> refs
+
+        function setStep(step) {
+            if (WIZ_ORDER.indexOf(step) < 0) step = 'type';
+            state.step = step;
+            $('step-type').hidden = step !== 'type';
+            $('step-compose').hidden = step !== 'compose';
+            $('step-posts').hidden = !(step === 'working' || step === 'results');
+            $('stepper').hidden = step === 'working' || step === 'results';
+            $('new-project').hidden = step === 'type';
+
+            const idx = WIZ_ORDER.indexOf(step);
+            Array.prototype.forEach.call(document.querySelectorAll('#stepper .st'), el => {
+                const i = WIZ_ORDER.indexOf(el.dataset.step);
+                el.classList.toggle('active', i === idx);
+                el.classList.toggle('done', i < idx);
+            });
+
+            if (step === 'compose') renderCompose();
+            if (step === 'working' || step === 'results') {
+                renderCards();
+                state.posts.forEach(p => refreshCard(p.id));
+                if (!activePostId || !getPost(activePostId)) activePostId = state.posts[0].id;
+                // During a working step, no card may show the results controls.
+                setActivePost(activePostId, step === 'results');
+            }
+            renderDock();
+            saveProject();
+        }
+
+        /* =====================================================================
+           STEP 1: CHOOSE
+           ===================================================================== */
+        function chooseMode(mode) {
+            state.mode = mode;
+            if (!state.posts.length) state.posts = [blankPost(1)];
+            activePostId = state.posts[0].id;
+            setStep('compose');
+        }
+        $('choose-single').addEventListener('click', () => chooseMode('single'));
+        $('choose-series').addEventListener('click', () => chooseMode('series'));
+
+        /* =====================================================================
+           STEP 2: COMPOSE (drafts + dictation)
+           ===================================================================== */
+        const composeDrafts = $('compose-drafts');
+
+        function makeDictation(btn, textarea, post) {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                btn.disabled = true;
+                btn.title = 'Voice dictation is not supported in this browser. Try Chrome on Android.';
+                return;
+            }
+            let rec = null, listening = false, base = '';
+            btn.addEventListener('click', () => {
+                if (listening) { try { rec.stop(); } catch (e) { /* ignore */ } return; }
+                try { rec = new SR(); } catch (e) { toast('Could not start the microphone.'); return; }
+                rec.lang = navigator.language || 'en-US';
+                rec.continuous = true;
+                rec.interimResults = true;
+                base = textarea.value;
+                let finalAdd = '';
+                listening = true;
+                btn.classList.add('listening');
+                btn.textContent = '● Listening…';
+                rec.onresult = (e) => {
+                    let interim = '';
+                    for (let i = e.resultIndex; i < e.results.length; i++) {
+                        const r = e.results[i];
+                        if (r.isFinal) finalAdd += r[0].transcript + ' ';
+                        else interim += r[0].transcript;
+                    }
+                    const glue = base && !/\s$/.test(base) ? ' ' : '';
+                    const combined = (base + glue + finalAdd).replace(/[ \t]+/g, ' ').replace(/^\s+/, '');
+                    textarea.value = combined;
+                    post.current = combined;
+                    saveProject();
+                    btn.textContent = interim ? '● ' + clampText(interim, 26) : '● Listening…';
+                };
+                rec.onerror = (e) => {
+                    if (e && e.error === 'not-allowed') toast('Microphone permission was blocked.', 3400);
+                    else if (e && e.error && e.error !== 'aborted' && e.error !== 'no-speech') toast('Voice input error: ' + e.error, 3200);
+                };
+                rec.onend = () => {
+                    listening = false;
+                    btn.classList.remove('listening');
+                    btn.textContent = '🎤 Dictate';
+                };
+                try { rec.start(); } catch (e) {
+                    listening = false; btn.classList.remove('listening'); btn.textContent = '🎤 Dictate';
+                    toast('Could not start the microphone.');
+                }
+            });
+        }
+
+        function autoGrow(ta) {
+            ta.style.height = 'auto';
+            ta.style.height = Math.max(190, Math.min(520, ta.scrollHeight + 2)) + 'px';
+        }
+
+        /* ----- Draft attachments (images and text files) ----- */
+        const MAX_ATTACH = 4;
+        const MAX_TEXT_CHARS = 12000;
+        function fileKind(file) {
+            if (file.type && file.type.indexOf('image/') === 0) return 'image';
+            if (/\.(txt|md|csv|json|log|ya?ml)$/i.test(file.name || '') || (file.type && file.type.indexOf('text/') === 0)) return 'text';
+            return '';
+        }
+        function loadImageEl(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('load failed'));
+                img.src = src;
+            });
+        }
+        async function imageFileToJpeg(file) {
+            const dataUrl = await new Promise((resolve, reject) => {
+                const fr = new FileReader();
+                fr.onload = () => resolve(fr.result);
+                fr.onerror = () => reject(new Error('read failed'));
+                fr.readAsDataURL(file);
+            });
+            const img = await loadImageEl(dataUrl);
+            const maxSide = 1280;
+            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width || 1, img.naturalHeight || img.height || 1));
+            const w = Math.max(1, Math.round((img.naturalWidth || img.width || 1) * scale));
+            const h = Math.max(1, Math.round((img.naturalHeight || img.height || 1) * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            return { dataUrl: canvas.toDataURL('image/jpeg', 0.82), w: w, h: h };
+        }
+        async function addAttachments(post, fileList, listEl) {
+            const files = Array.prototype.slice.call(fileList || []);
+            if (!files.length) return;
+            let added = 0;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (post.attachments.length >= MAX_ATTACH) { toast('You can attach up to ' + MAX_ATTACH + ' files per post.', 3200); break; }
+                const kind = fileKind(file);
+                if (!kind) { toast('Attach images or text files only: ' + file.name, 3200); continue; }
+                try {
+                    if (kind === 'image') {
+                        const r = await imageFileToJpeg(file);
+                        post.attachments.push({ id: uid(), kind: 'image', name: file.name || 'image.jpg', mime: 'image/jpeg', dataUrl: r.dataUrl, text: '' });
+                    } else {
+                        if (file.size > 400 * 1024) { toast('Text file is too large (max 400 KB): ' + file.name, 3400); continue; }
+                        const text = await file.text();
+                        post.attachments.push({ id: uid(), kind: 'text', name: file.name || 'file.txt', mime: file.type || 'text/plain', dataUrl: '', text: text.slice(0, MAX_TEXT_CHARS) });
+                    }
+                    added++;
+                } catch (e) {
+                    toast('Could not read ' + file.name + '.', 3000);
+                }
+            }
+            if (added) { saveProject(); renderDraftAttachments(post, listEl); }
+        }
+        function renderDraftAttachments(post, listEl) {
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            (post.attachments || []).forEach(att => {
+                const item = document.createElement('div');
+                item.className = 'attach-item';
+                if (att.kind === 'image') {
+                    const img = document.createElement('img');
+                    img.src = att.dataUrl;
+                    img.alt = att.name;
+                    item.appendChild(img);
+                } else {
+                    const badge = document.createElement('span');
+                    badge.className = 'attach-file';
+                    badge.textContent = '📄 ' + att.name;
+                    item.appendChild(badge);
+                }
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'attach-rm';
+                rm.setAttribute('aria-label', 'Remove ' + att.name);
+                rm.title = 'Remove';
+                rm.textContent = '✕';
+                rm.addEventListener('click', () => {
+                    post.attachments = post.attachments.filter(a => a.id !== att.id);
+                    saveProject();
+                    renderDraftAttachments(post, listEl);
+                });
+                item.appendChild(rm);
+                listEl.appendChild(item);
+            });
+        }
+
+        function renderCompose() {
+            const series = state.mode === 'series';
+            $('compose-title').textContent = series ? 'Your series drafts' : 'Your draft';
+            $('compose-sub').textContent = series
+                ? 'Add each post in the series. Give the series a name and goal, then let the agent edit each post in turn.'
+                : 'Paste, type, or attach an image or text file. You can also dictate it with the microphone button.';
+            $('series-fields').hidden = !series;
+            $('compose-add').hidden = !series;
+            $('series-title').value = state.seriesTitle || '';
+            $('series-goal').value = state.seriesGoal || '';
+
+            composeDrafts.innerHTML = '';
+            state.posts.forEach((post, idx) => {
+                const block = document.createElement('div');
+                block.className = 'draft-block';
+                block.dataset.id = post.id;
+                block.innerHTML = `
+                    <div class="draft-head">
+                        <span class="draft-label">Post ${idx + 1}</span>
+                        ${series ? '<input class="draft-title" maxlength="80" aria-label="Post title" placeholder="Post title (optional)">' : ''}
+                        <span style="flex:1"></span>
+                        <button class="mic-btn" type="button" data-role="mic">🎤 Dictate</button>
+                        ${series ? '<button class="icon-btn" type="button" data-role="remove" aria-label="Remove post" title="Remove post">✕</button>' : ''}
+                    </div>
+                    <textarea class="draft-input" data-role="text" placeholder="${series ? 'Paste or type this post in the series…' : 'Paste or type your draft here…'}"></textarea>
+                    <div class="attach-row">
+                        <label class="attach-btn">📎 Attach image or text file
+                            <input type="file" data-role="attach" accept="image/*,.txt,.md,.csv,.json" multiple hidden>
+                        </label>
+                        <div class="attach-list" data-role="attachlist"></div>
+                    </div>
+                `;
+                const ta = block.querySelector('[data-role="text"]');
+                const mic = block.querySelector('[data-role="mic"]');
+                ta.value = post.current || '';
+                ta.addEventListener('input', () => {
+                    post.current = ta.value;
+                    autoGrow(ta);
+                    saveProject();
+                });
+                const titleInput = block.querySelector('.draft-title');
+                if (titleInput) {
+                    titleInput.value = post.title || '';
+                    titleInput.placeholder = 'Post ' + (idx + 1);
+                    titleInput.addEventListener('input', () => {
+                        post.title = titleInput.value.trim() || ('Post ' + (idx + 1));
+                        saveProject();
+                    });
+                }
+                makeDictation(mic, ta, post);
+                const attachList = block.querySelector('[data-role="attachlist"]');
+                const attachInput = block.querySelector('[data-role="attach"]');
+                renderDraftAttachments(post, attachList);
+                attachInput.addEventListener('change', () => {
+                    addAttachments(post, attachInput.files, attachList);
+                    attachInput.value = '';
+                });
+                const rm = block.querySelector('[data-role="remove"]');
+                if (rm) {
+                    rm.disabled = state.posts.length <= 1;
+                    rm.addEventListener('click', () => {
+                        if (state.posts.length <= 1) return;
+                        state.posts = state.posts.filter(p => p.id !== post.id);
+                        saveProject();
+                        renderCompose();
+                    });
+                }
+                composeDrafts.appendChild(block);
+                requestAnimationFrame(() => autoGrow(ta));
+            });
+        }
+
+        $('series-title').addEventListener('input', () => { state.seriesTitle = $('series-title').value; saveProject(); });
+        $('series-goal').addEventListener('input', () => { state.seriesGoal = $('series-goal').value; saveProject(); });
+        $('compose-add').addEventListener('click', () => {
+            state.posts.push(blankPost(state.posts.length + 1));
+            saveProject();
+            renderCompose();
+            const blocks = composeDrafts.querySelectorAll('.draft-block');
+            const last = blocks[blocks.length - 1];
+            if (last) {
+                const ta = last.querySelector('[data-role="text"]');
+                last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (ta) ta.focus();
+            }
+        });
+        $('compose-back').addEventListener('click', () => setStep('type'));
+        $('compose-start').addEventListener('click', async () => {
+            // Keep whatever is currently typed in the textareas.
+            const filled = state.posts.filter(p => (p.current || '').trim() || (p.attachments && p.attachments.length));
+            if (!filled.length) {
+                toast('Write, paste, or attach something first.');
+                const ta = composeDrafts.querySelector('[data-role="text"]');
+                if (ta) ta.focus();
+                return;
+            }
+            if (!hasProviderKey()) {
+                openSettings();
+                toast('Add your ' + PROVIDERS[settings.provider].label + ' API key first.', 3200);
+                return;
+            }
+            state.posts = state.mode === 'series' ? filled : [filled[0]];
+            state.posts.forEach((p, i) => {
+                p.original = (p.current || '').replace(/\s+$/, '');
+                p.current = p.original;
+                if (!p.title || /^Post \d+$/.test(p.title.trim())) p.title = 'Post ' + (i + 1);
+                p.updated = false;
+            });
+            activePostId = state.posts[0].id;
+            saveProject();
+            await runAllPosts();
+        });
+
+        /* =====================================================================
+           POST CARDS (steps 3 + 4)
+           ===================================================================== */
+        const grid = $('posts-grid');
+        const pagerEl = $('post-pager');
+
+        function renderPreviewText(refs, post) {
+            const text = post.current || '';
+            refs.litext.textContent = '';
+            if (!text.trim()) {
+                const ph = document.createElement('span');
+                ph.className = 'li-empty';
+                ph.textContent = 'Your post will show here.';
+                refs.litext.appendChild(ph);
+            } else {
+                const re = /(#(?:[\p{L}\p{N}_]+))/gu;
+                let last = 0, m;
+                while ((m = re.exec(text)) !== null) {
+                    if (m.index > last) refs.litext.appendChild(document.createTextNode(text.slice(last, m.index)));
+                    const tag = document.createElement('span');
+                    tag.className = 'li-tag';
+                    tag.textContent = m[1];
+                    refs.litext.appendChild(tag);
+                    last = m.index + m[1].length;
+                    if (re.lastIndex === m.index) re.lastIndex++;
+                }
+                if (last < text.length) refs.litext.appendChild(document.createTextNode(text.slice(last)));
+            }
+            updateOverflow(refs, post);
+        }
+        function updateOverflow(refs, post) {
+            const el = refs.litext;
+            if (!post.current || !post.current.trim()) { refs.more.hidden = true; return; }
+            el.classList.toggle('collapsed', !post.expanded);
+            if (!post.expanded && !refs.preview.hidden) {
+                post.isLong = el.scrollHeight > el.clientHeight + 2 || post.current.length > 220 || post.current.split('\n').length > 3;
+            }
+            refs.more.hidden = !post.isLong;
+            refs.more.textContent = post.expanded ? 'see less' : '…see more';
+        }
+        function applyProfile() {
+            const name = (settings.profile && settings.profile.name) || 'Your Name';
+            const headline = (settings.profile && settings.profile.headline) || 'Your headline';
+            Object.keys(cards).forEach(id => {
+                const r = cards[id];
+                if (r.liName) r.liName.textContent = name;
+                if (r.liSub) r.liSub.textContent = headline + ' · now · 🌐';
+            });
+        }
+        function setEditMode(refs, post, edit) {
+            refs.draft.hidden = !edit;
+            refs.preview.hidden = edit;
+            refs.editToggle.textContent = edit ? 'Done' : 'Edit text';
+            refs.editToggle.setAttribute('aria-pressed', edit ? 'true' : 'false');
+            if (!edit) renderPreviewText(refs, post);
+        }
+        function syncDraft(refs, post, text) {
+            refs.draft.value = text;
+            post.current = text;
+            updateCount(refs, text);
+            if (!refs.preview.hidden) renderPreviewText(refs, post);
+        }
+        function updateCount(refs, text) {
+            const n = text.length;
+            refs.count.textContent = n + ' / 3000';
+            refs.count.classList.toggle('over', n > 3000);
+        }
+        function setStatus(id, status, label) {
+            const refs = cards[id];
+            if (!refs) return;
+            refs.status.className = 'status-chip ' + status;
+            refs.status.textContent = label;
+            renderPager();
+        }
+        function statusOf(id) {
+            const r = cards[id];
+            if (!r) return 'idle';
+            if (r.running) return 'working';
+            if (r.errorText) return 'error';
+            const post = getPost(id);
+            return post && post.updated ? 'applied' : 'idle';
+        }
+
+        function renderPreviewMedia(id) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs) return;
+            const slides = post.visuals || [];
+            refs.liMedia.innerHTML = '';
+            if (!slides.length) { refs.liMedia.hidden = true; return; }
+            if (refs.slideIdx == null || refs.slideIdx >= slides.length) refs.slideIdx = 0;
+            refs.liMedia.hidden = false;
+            const total = slides.length;
+            const box = document.createElement('div');
+            box.className = 'li-media-box';
+            const img = document.createElement('img');
+            const counter = document.createElement('span');
+            counter.className = 'li-media-count';
+            const prev = document.createElement('button');
+            const next = document.createElement('button');
+            const show = (idx) => {
+                refs.slideIdx = idx;
+                img.src = svgDataUri(svgForSlide(post, idx));
+                img.alt = 'Post image ' + (idx + 1) + ' of ' + total + (slides[idx] && slides[idx].title ? ': ' + slides[idx].title : '');
+                counter.textContent = (idx + 1) + ' / ' + total;
+                prev.disabled = idx <= 0;
+                next.disabled = idx >= total - 1;
+            };
+            box.appendChild(img);
+            if (total > 1) {
+                prev.type = 'button'; prev.className = 'li-media-nav prev'; prev.setAttribute('aria-label', 'Previous image'); prev.textContent = '‹';
+                next.type = 'button'; next.className = 'li-media-nav next'; next.setAttribute('aria-label', 'Next image'); next.textContent = '›';
+                prev.addEventListener('click', (e) => { e.stopPropagation(); if (refs.slideIdx > 0) show(refs.slideIdx - 1); });
+                next.addEventListener('click', (e) => { e.stopPropagation(); if (refs.slideIdx < total - 1) show(refs.slideIdx + 1); });
+                box.appendChild(prev);
+                box.appendChild(next);
+                box.appendChild(counter);
+            }
+            show(refs.slideIdx);
+            refs.liMedia.appendChild(box);
+        }
+
+        function renderCardAttachments(refs, post) {
+            const list = post.attachments || [];
+            refs.liAttach.innerHTML = '';
+            if (!list.length) { refs.liAttach.hidden = true; return; }
+            const imgCount = list.filter(a => a.kind === 'image').length;
+            refs.liAttach.hidden = false;
+            refs.liAttach.className = 'li-attachments' + (imgCount === 1 ? ' one' : (imgCount > 1 ? ' multi' : ''));
+            list.forEach(att => {
+                if (att.kind === 'image') {
+                    const img = document.createElement('img');
+                    img.src = att.dataUrl;
+                    img.alt = att.name || 'Attached image';
+                    refs.liAttach.appendChild(img);
+                } else {
+                    const chip = document.createElement('div');
+                    chip.className = 'li-file-chip';
+                    chip.textContent = '📄 ' + att.name;
+                    refs.liAttach.appendChild(chip);
+                }
+            });
+        }
+
+        function createCard(post) {
+            const card = document.createElement('article');
+            card.className = 'post-card' + (state.posts.length === 1 || post.id === activePostId ? ' active' : '');
+            card.dataset.id = post.id;
+            card.innerHTML = `
+                <div class="post-head">
+                    <input class="post-title" value="" aria-label="Post title" maxlength="80">
+                    <span class="status-chip" data-role="status">Idle</span>
+                </div>
+                <div class="post-body">
+                    <div>
+                        <div class="preview-toolbar">
+                            <span class="char-count" data-role="count">0 / 3000</span>
+                            <button class="btn small ghost edit-btn" data-role="edittoggle" type="button" aria-pressed="false">Edit text</button>
+                        </div>
+                        <div class="post-preview" data-role="preview">
+                            <div class="li-post">
+                                <div class="li-head">
+                                    <div class="li-avatar" data-role="avatar" aria-hidden="true">${AVATAR_SVG}</div>
+                                    <div class="li-meta">
+                                        <div class="li-name" data-role="liname">Your Name</div>
+                                        <div class="li-sub" data-role="lisub">Your headline · now · 🌐</div>
+                                    </div>
+                                    <div class="li-dots" aria-hidden="true">···</div>
+                                </div>
+                                <div class="li-text-wrap">
+                                    <div class="li-text collapsed" data-role="litext"></div>
+                                    <button class="li-more" data-role="more" type="button" hidden>…see more</button>
+                                </div>
+                                <div class="li-attachments" data-role="liattach" hidden></div>
+                                <div class="li-media" data-role="limedia" hidden></div>
+                                <div class="li-actions" aria-hidden="true">
+                                    <span class="li-action"><span class="ico">👍</span>Like</span>
+                                    <span class="li-action"><span class="ico">💬</span>Comment</span>
+                                    <span class="li-action"><span class="ico">↗</span>Repost</span>
+                                    <span class="li-action"><span class="ico">➤</span>Send</span>
+                                </div>
+                            </div>
+                        </div>
+                        <textarea class="draft-input" data-role="draft" style="margin-top:8px" hidden></textarea>
+                    </div>
+
+                    <div class="agent-bar" data-role="agentbar" hidden>
+                        <div class="spinner" aria-hidden="true"></div>
+                        <div class="agent-bar-text">
+                            <span class="agent-bar-label"><span data-role="steplabel">Agent direction</span></span>
+                            <span class="direction" data-role="direction"></span>
+                        </div>
+                    </div>
+
+                    <div data-role="resultsarea" hidden>
+                        <div class="big-actions">
+                            <button class="btn primary big" data-role="copy" type="button">⧉ Copy post</button>
+                            <div class="big-row">
+                                <button class="btn linkedin big" data-role="openli" type="button">Open LinkedIn</button>
+                                <button class="btn ghost big" data-role="share" type="button">Share…</button>
+                            </div>
+                        </div>
+
+                        <details class="whatchanged" data-role="whatchanged" hidden style="margin-top:12px">
+                            <summary>What changed <span class="wc-count" data-role="wccount"></span></summary>
+                            <div class="wc-body" data-role="wcbody"></div>
+                        </details>
+
+                        <div class="images-sec" data-role="imagesec" style="margin-top:12px">
+                            <div class="sec-head">
+                                <span class="sec-title">Images</span>
+                                <button class="btn small ghost" data-role="genimg" type="button">Make images</button>
+                            </div>
+                            <div class="img-wizard" data-role="imgwizard" hidden>
+                                <p class="img-q">What kind of image do you need?</p>
+                                <div class="img-styles" data-role="imgstyles"></div>
+                                <div class="img-wizard-actions">
+                                    <button class="btn small ghost" data-role="imgcancel" type="button">Cancel</button>
+                                    <button class="btn small primary" data-role="imggo" type="button">Make images</button>
+                                </div>
+                            </div>
+                            <div class="img-gallery" data-role="gallery" hidden></div>
+                            <div class="img-actions" data-role="imgactions" hidden>
+                                <button class="btn small" data-role="pdf" type="button">Save PDF</button>
+                                <span class="foot-note">Attach the PDF as a document post, or post the cards as a carousel.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            const refs = {
+                card: card,
+                title: card.querySelector('.post-title'),
+                status: card.querySelector('[data-role="status"]'),
+                draft: card.querySelector('[data-role="draft"]'),
+                count: card.querySelector('[data-role="count"]'),
+                agentbar: card.querySelector('[data-role="agentbar"]'),
+                steplabel: card.querySelector('[data-role="steplabel"]'),
+                direction: card.querySelector('[data-role="direction"]'),
+                preview: card.querySelector('[data-role="preview"]'),
+                litext: card.querySelector('[data-role="litext"]'),
+                liAttach: card.querySelector('[data-role="liattach"]'),
+                liMedia: card.querySelector('[data-role="limedia"]'),
+                more: card.querySelector('[data-role="more"]'),
+                editToggle: card.querySelector('[data-role="edittoggle"]'),
+                liName: card.querySelector('[data-role="liname"]'),
+                liSub: card.querySelector('[data-role="lisub"]'),
+                resultsArea: card.querySelector('[data-role="resultsarea"]'),
+                whatChanged: card.querySelector('[data-role="whatchanged"]'),
+                wcCount: card.querySelector('[data-role="wccount"]'),
+                wcBody: card.querySelector('[data-role="wcbody"]'),
+                imagesec: card.querySelector('[data-role="imagesec"]'),
+                genBtn: card.querySelector('[data-role="genimg"]'),
+                imgWizard: card.querySelector('[data-role="imgwizard"]'),
+                imgStyles: card.querySelector('[data-role="imgstyles"]'),
+                imgCancel: card.querySelector('[data-role="imgcancel"]'),
+                imgGo: card.querySelector('[data-role="imggo"]'),
+                gallery: card.querySelector('[data-role="gallery"]'),
+                imgActions: card.querySelector('[data-role="imgactions"]'),
+                pdfBtn: card.querySelector('[data-role="pdf"]'),
+                running: false,
+                errorText: '',
+                genBusy: false,
+                pdfBusy: false,
+                slideIdx: 0
+            };
+            cards[post.id] = refs;
+            applyProfile();
+
+            refs.title.value = post.title;
+            refs.title.addEventListener('input', () => {
+                post.title = refs.title.value;
+                saveProject();
+                renderPager();
+            });
+            refs.draft.value = post.current;
+            updateCount(refs, post.current);
+            renderPreviewText(refs, post);
+            renderCardAttachments(refs, post);
+            setEditMode(refs, post, false);
+            setStatus(post.id, post.updated ? 'applied' : 'idle', post.updated ? 'Updated' : 'Idle');
+
+            refs.editToggle.addEventListener('click', () => {
+                const goingToEdit = refs.draft.hidden;
+                setEditMode(refs, post, goingToEdit);
+                if (goingToEdit) refs.draft.focus();
+                saveProject();
+            });
+            refs.more.addEventListener('click', () => {
+                post.expanded = !post.expanded;
+                updateOverflow(refs, post);
+                saveProject();
+            });
+            refs.draft.addEventListener('input', () => {
+                post.current = refs.draft.value;
+                updateCount(refs, post.current);
+                saveProject();
+            });
+
+            card.querySelector('[data-role="copy"]').addEventListener('click', async () => {
+                const text = (post.current || '').trim();
+                if (!text) { toast('Nothing to copy yet.'); return; }
+                const ok = await copyText(text);
+                toast(ok ? 'Post copied. Paste it into LinkedIn.' : 'Copy failed. Use "Edit text" and copy manually.');
+                if (ok) {
+                    const btn = card.querySelector('[data-role="copy"]');
+                    btn.textContent = '✓ Copied';
+                    setTimeout(() => { btn.textContent = '⧉ Copy post'; }, 1600);
+                }
+            });
+            card.querySelector('[data-role="openli"]').addEventListener('click', () => openLinkedIn(post.id));
+            card.querySelector('[data-role="share"]').addEventListener('click', () => sharePost(post.id));
+            refs.genBtn.addEventListener('click', () => {
+                if (refs.imgWizard.hidden) openImageWizard(post.id);
+                else refs.imgWizard.hidden = true;
+            });
+            refs.imgCancel.addEventListener('click', () => { refs.imgWizard.hidden = true; });
+            refs.imgGo.addEventListener('click', () => {
+                const selEl = refs.imgStyles.querySelector('.img-style.selected');
+                generateImages(post.id, selEl ? selEl.dataset.style : 'highlight');
+            });
+            refs.pdfBtn.addEventListener('click', () => savePdfGallery(post.id));
+
+            card.addEventListener('focusin', () => {
+                if ((state.step === 'working' || state.step === 'results') && activePostId !== post.id) setActivePost(post.id, false);
+            });
+
+            grid.appendChild(card);
+        }
+
+        function refreshCard(id) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs) return;
+            const results = state.step === 'results';
+            refs.resultsArea.hidden = !results;
+            refs.editToggle.hidden = !results;
+            refs.whatChanged.hidden = !results || !post.steps.some(s => s.tool === 'apply_edit');
+            renderWhatChanged(id);
+            renderCardAttachments(refs, post);
+            renderPreviewMedia(id);
+            renderGallery(id);
+            updateAgentBar(id);
+            renderPager();
+            renderDock();
+        }
+
+        function updateAgentBar(id) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs) return;
+            if (refs.running) return;
+            const edits = post.steps.filter(s => s.tool === 'apply_edit');
+            if (refs.errorText) {
+                refs.agentbar.hidden = false;
+                refs.agentbar.classList.remove('done');
+                refs.agentbar.classList.add('error');
+                refs.steplabel.textContent = 'Error';
+                setDirection(refs, refs.errorText, false);
+                return;
+            }
+            refs.agentbar.hidden = true;
+        }
+
+        function setDirection(refs, text, streaming) {
+            refs.direction.innerHTML = '';
+            const span = document.createElement('span');
+            span.textContent = text || 'Thinking…';
+            refs.direction.appendChild(span);
+            if (streaming) {
+                const caret = document.createElement('span');
+                caret.className = 'caret';
+                refs.direction.appendChild(caret);
+            }
+        }
+        function setStepLabel(refs, text) {
+            if (refs.steplabel) refs.steplabel.textContent = text || 'Agent direction';
+        }
+
+        function renderCards() {
+            Object.keys(cards).forEach(id => {
+                if (!state.posts.some(p => p.id === id)) {
+                    cards[id].card.remove();
+                    delete cards[id];
+                }
+            });
+            state.posts.forEach(post => {
+                if (!cards[post.id]) createCard(post);
+            });
+            state.posts.forEach(post => grid.appendChild(cards[post.id].card));
+        }
+
+        function renderPager() {
+            if (!pagerEl) return;
+            const dotsEl = pagerEl.querySelector('[data-role="dots"]');
+            const labelEl = pagerEl.querySelector('[data-role="pagelabel"]');
+            const idx = Math.max(0, state.posts.findIndex(p => p.id === activePostId));
+            dotsEl.innerHTML = '';
+            state.posts.forEach((post, i) => {
+                const dot = document.createElement('span');
+                dot.className = 'pager-dot' + (i === idx ? ' active' : '');
+                dot.dataset.status = statusOf(post.id);
+                dotsEl.appendChild(dot);
+            });
+            const cur = state.posts[idx];
+            const title = cur && cur.title && !/^Post \d+$/i.test(cur.title.trim()) ? cur.title.trim() + ' · ' : '';
+            labelEl.textContent = title + 'Post ' + (idx + 1) + ' of ' + state.posts.length;
+            const prev = pagerEl.querySelector('[data-role="prev"]');
+            const next = pagerEl.querySelector('[data-role="next"]');
+            prev.disabled = idx <= 0;
+            next.disabled = idx >= state.posts.length - 1;
+        }
+
+        function setActivePost(id, scroll) {
+            if (!getPost(id)) return;
+            activePostId = id;
+            if (state.step === 'working' || state.step === 'results') {
+                Object.keys(cards).forEach(cid => {
+                    cards[cid].card.classList.toggle('active', cid === id || state.posts.length === 1);
+                });
+            }
+            renderPager();
+            renderDock();
+            saveProject();
+            if (scroll !== false) {
+                const refs = cards[id];
+                if (refs && window.matchMedia('(max-width: 900px)').matches) {
+                    refs.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        }
+        function goRelative(delta) {
+            const idx = state.posts.findIndex(p => p.id === activePostId);
+            const ni = idx + delta;
+            if (ni < 0 || ni >= state.posts.length) return;
+            setActivePost(state.posts[ni].id, false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* =====================================================================
+           WHAT CHANGED (diff + agent explanation)
+           ===================================================================== */
+        function buildStepDiff(oldText, newText) {
+            const wrap = document.createElement('div');
+            wrap.className = 'diff-body';
+            const a = normPost(oldText) ? normPost(oldText).split('\n') : [];
+            const b = normPost(newText).split('\n');
+            const ops = diffOps(a, b);
+            ops.forEach(op => {
+                const line = document.createElement('div');
+                line.className = 'diff-line ' + (op.t === 'same' ? 'ctx' : (op.t === 'del' ? 'del' : 'add'));
+                const sign = document.createElement('span');
+                sign.className = 'sign';
+                sign.textContent = op.t === 'del' ? '−' : (op.t === 'add' ? '+' : ' ');
+                const txt = document.createElement('span');
+                txt.textContent = op.s || ' ';
+                line.appendChild(sign); line.appendChild(txt);
+                wrap.appendChild(line);
+            });
+            return { el: wrap, changed: ops.some(o => o.t !== 'same') };
+        }
+        function renderWhatChanged(id) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs) return;
+            const edits = post.steps.filter(s => s.tool === 'apply_edit');
+            refs.wcCount.textContent = edits.length ? (edits.length + ' edit' + (edits.length === 1 ? '' : 's')) : '';
+            refs.wcBody.innerHTML = '';
+            post.steps.forEach((step) => {
+                if (step.tool !== 'apply_edit') return;
+                if (!step.direction && (!step.before && !step.after)) return;
+                const entry = document.createElement('div');
+                entry.className = 'wc-step';
+                if (step.direction) {
+                    const d = document.createElement('div');
+                    d.className = 'wc-dir';
+                    d.innerHTML = '<b>Why the agent changed it</b>';
+                    d.appendChild(document.createTextNode(step.direction));
+                    entry.appendChild(d);
+                }
+                if (step.before != null && step.after != null) {
+                    const diff = buildStepDiff(step.before, step.after);
+                    if (diff.changed) entry.appendChild(diff.el);
+                }
+                refs.wcBody.appendChild(entry);
+            });
+            if (!refs.wcBody.children.length) {
+                const empty = document.createElement('div');
+                empty.className = 'wc-empty';
+                empty.textContent = 'No changes in this round.';
+                refs.wcBody.appendChild(empty);
+            }
+        }
+
+        /* =====================================================================
+           FLOATING CHAT DOCK (one thread per post, always at the bottom)
+           ===================================================================== */
+        const chatDock = $('chat-dock');
+        const chatToggle = $('chat-toggle');
+        const chatListEl = $('chat-list');
+        const chatInputEl = $('chat-input');
+        const chatSendEl = $('chat-send');
+        const chatCountEl = $('chat-count');
+        const chatTitleEl = chatToggle.querySelector('.chat-title');
+        const chatDrafts = {};
+        let chatOpen = false;
+
+        function renderDock() {
+            const post = activePostId ? getPost(activePostId) : null;
+            const show = !!post && (state.step === 'working' || state.step === 'results');
+            chatDock.hidden = !show;
+            document.body.classList.toggle('has-dock', show);
+            if (!show) return;
+            const refs = cards[post.id];
+            const busy = !!(refs && refs.running);
+            const msgs = post.chat || [];
+            const open = chatOpen && msgs.length > 0;
+            chatDock.classList.toggle('open', open);
+            chatListEl.hidden = !open;
+            chatToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            chatCountEl.hidden = !msgs.length;
+            chatCountEl.textContent = msgs.length;
+            chatTitleEl.textContent = busy ? 'Agent is working…' : 'Keep working with the agent';
+            chatListEl.innerHTML = '';
+            msgs.forEach(msg => {
+                const b = document.createElement('div');
+                b.className = 'bubble ' + (msg.role === 'user' ? 'user' : 'agent') + (msg.error ? ' error' : '');
+                b.textContent = msg.text;
+                chatListEl.appendChild(b);
+            });
+            if (open) chatListEl.scrollTop = chatListEl.scrollHeight;
+            chatInputEl.disabled = busy;
+            chatSendEl.disabled = busy;
+            chatInputEl.value = chatDrafts[post.id] || '';
+        }
+        chatToggle.addEventListener('click', () => {
+            chatOpen = !chatOpen;
+            renderDock();
+        });
+        chatInputEl.addEventListener('input', () => {
+            if (activePostId) chatDrafts[activePostId] = chatInputEl.value;
+        });
+        chatInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); if (activePostId) sendChat(activePostId); }
+        });
+        chatSendEl.addEventListener('click', () => { if (activePostId) sendChat(activePostId); });
+
+        async function sendChat(id) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs || refs.running) return;
+            const text = chatInputEl.value.trim();
+            if (!text) return;
+            if (!hasProviderKey()) {
+                openSettings();
+                toast('Add your ' + PROVIDERS[settings.provider].label + ' API key first.', 3200);
+                return;
+            }
+            chatInputEl.value = '';
+            delete chatDrafts[id];
+            chatOpen = true;
+            post.chat.push({ role: 'user', text: text });
+            saveProject();
+            renderDock();
+
+            setStep('working');
+            setActivePost(id, true);
+            const res = await runPost(id, text);
+            if (res.ok) {
+                post.chat.push({ role: 'agent', text: res.summary || (res.changed ? 'Updated the post.' : 'No change made.') });
+            } else {
+                post.chat.push({ role: 'agent', text: 'Something went wrong: ' + (res.error || 'unknown error'), error: true });
+            }
+            saveProject();
+            setStep('results');
+            renderDock();
+        }
+
+        /* =====================================================================
+           POST IMAGES (agent picks lines -> SVG cards -> SVG / PNG / PDF)
+           ===================================================================== */
+        function wrapWords(text, maxChars) {
+            const lines = [];
+            String(text || '').split(/\n/).forEach(par => {
+                const words = [];
+                const re = /\S+/g;
+                let m;
+                while ((m = re.exec(par)) !== null) words.push({ w: m[0], s: m.index, e: m.index + m[0].length });
+                let line = null;
+                words.forEach(o => {
+                    if (!line) line = { text: o.w, parts: [o] };
+                    else if ((line.text + ' ' + o.w).length <= maxChars) { line.text += ' ' + o.w; line.parts.push(o); }
+                    else { lines.push(line); line = { text: o.w, parts: [o] }; }
+                });
+                if (line) lines.push(line);
+            });
+            return lines;
+        }
+        function fitLines(text, maxWidth, maxLines, sizes) {
+            for (let i = 0; i < sizes.length; i++) {
+                const fs = sizes[i];
+                const chars = Math.max(8, Math.floor(maxWidth / (fs * 0.53)));
+                const lines = wrapWords(text, chars);
+                if (lines.length <= maxLines || i === sizes.length - 1) return { fs: fs, lines: lines.slice(0, maxLines) };
+            }
+            return { fs: sizes[sizes.length - 1], lines: [] };
+        }
+        function linesToTspans(lines, x, fs, lh, startY, color, hlColor, hlStart, hlEnd) {
+            let y = startY, out = '';
+            lines.forEach(line => {
+                y += lh;
+                let inner;
+                if (hlStart >= 0 && hlEnd > hlStart) {
+                    const runs = [];
+                    line.parts.forEach((o, i) => {
+                        const hl = o.s < hlEnd && o.e > hlStart;
+                        const space = i > 0 ? ' ' : '';
+                        if (runs.length && runs[runs.length - 1].hl === hl) runs[runs.length - 1].text += space + o.w;
+                        else runs.push({ text: space + o.w, hl: hl });
+                    });
+                    inner = runs.map(r => '<tspan fill="' + (r.hl ? hlColor : color) + '">' + xmlEsc(r.text) + '</tspan>').join('');
+                } else {
+                    inner = xmlEsc(line.text);
+                }
+                out += '<tspan x="' + x + '" y="' + y + '">' + inner + '</tspan>';
+            });
+            return { markup: out, endY: y, count: lines.length };
+        }
+        function footerSvg(index, total) {
+            const W = 1080, H = 1350, b = settings.brand;
+            const name = settings.profile.name || 'Your Name';
+            const headline = settings.profile.headline || '';
+            return `<line x1="90" y1="${H - 176}" x2="${W - 90}" y2="${H - 176}" stroke="${b.ink}" stroke-opacity="0.14" stroke-width="3"/>
+  <rect x="90" y="${H - 138}" width="10" height="54" rx="5" fill="${b.primary}"/>
+  <text x="122" y="${H - 108}" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="${b.ink}">${xmlEsc(name)}</text>
+  ${headline ? `<text x="122" y="${H - 68}" font-family="Arial, Helvetica, sans-serif" font-size="25" fill="${b.ink}" opacity="0.64">${xmlEsc(clampText(headline, 48))}</text>` : ''}
+  ${total > 1 ? `<text x="${W - 90}" y="${H - 68}" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="700" fill="${b.ink}" opacity="0.5">${index + 1} / ${total}</text>` : ''}`;
+        }
+        function highlightRange(title, phrase) {
+            if (!phrase) return { start: -1, end: -1 };
+            const titleStr = String(title || '');
+            const p = String(phrase || '').trim();
+            if (!p) return { start: -1, end: -1 };
+            // A highlight must be a phrase inside the line, not the whole line.
+            if (p.toLowerCase() === titleStr.trim().toLowerCase() || p.length > titleStr.trim().length * 0.7) return { start: -1, end: -1 };
+            const pos = titleStr.toLowerCase().indexOf(p.toLowerCase());
+            return pos >= 0 ? { start: pos, end: pos + p.length } : { start: -1, end: -1 };
+        }
+        function renderSlideSvg(slide, index, total, style) {
+            const W = 1080, H = 1350, b = settings.brand;
+            const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${xmlEsc(slide.title)}">
+  <rect width="${W}" height="${H}" fill="${b.bg}"/>
+  <rect x="0" y="0" width="${W}" height="16" fill="${b.primary}"/>
+  <circle cx="958" cy="166" r="118" fill="${b.accent}" opacity="0.14"/>
+  <circle cx="1012" cy="244" r="32" fill="${b.accent}" opacity="0.82"/>`;
+            const bodyFs = 42, bodyLh = 60;
+
+            if (style === 'highlight') {
+                const fit = fitLines(slide.title, 880, 6, [88, 76, 64, 54]);
+                const tLh = Math.round(fit.fs * 1.16);
+                const hl = highlightRange(slide.title, slide.highlight);
+                const bodyFit = slide.body ? fitLines(slide.body, 880, 3, [bodyFs]) : null;
+                const regionTop = 250, regionBottom = H - 240;
+                const titleH = fit.lines.length * tLh;
+                const bodyH = bodyFit ? 30 + bodyFit.lines.length * bodyLh : 0;
+                const totalH = 12 + 42 + titleH + bodyH;
+                let y = regionTop + Math.max(0, (regionBottom - regionTop - totalH) / 2);
+                let markup = '<rect x="' + (W / 2 - 44) + '" y="' + y + '" width="88" height="12" rx="6" fill="' + b.accent + '"/>';
+                y += 54;
+                const title = linesToTspans(fit.lines, W / 2, fit.fs, tLh, y - 10, b.ink, b.primary, hl.start, hl.end);
+                markup += '<text text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="' + fit.fs + '" font-weight="700" fill="' + b.ink + '">' + title.markup + '</text>';
+                if (bodyFit) {
+                    const body = linesToTspans(bodyFit.lines, W / 2, bodyFs, bodyLh, y + titleH + 18, b.ink, b.primary, -1, -1);
+                    markup += '<text text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="' + bodyFs + '" fill="' + b.ink + '" opacity="0.78">' + body.markup + '</text>';
+                }
+                return head + '\n  ' + markup + '\n  ' + footerSvg(index, total) + '\n</svg>';
+            }
+
+            if (style === 'carousel') {
+                const fit = fitLines(slide.title, 900, 4, [82, 70, 60, 52]);
+                const tLh = Math.round(fit.fs * 1.16);
+                const hl = highlightRange(slide.title, slide.highlight);
+                const bodyFit = slide.body ? fitLines(slide.body, 900, 3, [bodyFs]) : null;
+                const regionTop = 260, regionBottom = H - 240;
+                const titleH = fit.lines.length * tLh;
+                const bodyH = bodyFit ? 30 + bodyFit.lines.length * bodyLh : 0;
+                const totalH = 12 + 40 + titleH + bodyH;
+                let y = regionTop + Math.max(0, (regionBottom - regionTop - totalH) / 2);
+                let markup = '<rect x="90" y="' + y + '" width="72" height="12" rx="6" fill="' + b.accent + '"/>';
+                y += 52;
+                const title = linesToTspans(fit.lines, 90, fit.fs, tLh, y - 10, b.ink, b.primary, hl.start, hl.end);
+                markup += '<text font-family="Arial, Helvetica, sans-serif" font-size="' + fit.fs + '" font-weight="700" fill="' + b.ink + '">' + title.markup + '</text>';
+                if (bodyFit) {
+                    const body = linesToTspans(bodyFit.lines, 90, bodyFs, bodyLh, y + titleH + 18, b.ink, b.primary, -1, -1);
+                    markup += '<text font-family="Arial, Helvetica, sans-serif" font-size="' + bodyFs + '" fill="' + b.ink + '" opacity="0.78">' + body.markup + '</text>';
+                }
+                return head + '\n  ' + markup + '\n  ' + footerSvg(index, total) + '\n</svg>';
+            }
+
+            // list card
+            const fit = fitLines(slide.title, 900, 3, [64, 56, 48, 42]);
+            const tLh = Math.round(fit.fs * 1.16);
+            const itemFs = 42, itemLh = 58;
+            const regionTop = 220, regionBottom = H - 228;
+            const blocks = [];
+            let itemsH = 0;
+            (slide.items || []).slice(0, 6).forEach(item => {
+                const itemLines = wrapWords(item, 40).slice(0, 2);
+                const h = itemLines.length * itemLh + 20;
+                if (itemsH + h > regionBottom - regionTop - 200) return;
+                blocks.push({ lines: itemLines, h: h });
+                itemsH += h;
+            });
+            const titleH = fit.lines.length * tLh;
+            const totalH = 10 + 40 + titleH + 26 + itemsH;
+            let y = regionTop + Math.max(0, (regionBottom - regionTop - totalH) / 2);
+            let markup = '<rect x="90" y="' + y + '" width="72" height="10" rx="5" fill="' + b.accent + '"/>';
+            const title = linesToTspans(fit.lines, 90, fit.fs, tLh, y + 48, b.ink, b.primary, -1, -1);
+            markup += '<text font-family="Arial, Helvetica, sans-serif" font-size="' + fit.fs + '" font-weight="700" fill="' + b.ink + '">' + title.markup + '</text>';
+            y += 10 + 40 + titleH + 26;
+            blocks.forEach(block => {
+                markup += '<circle cx="102" cy="' + (y + 30) + '" r="8" fill="' + b.primary + '"/>';
+                const it = linesToTspans(block.lines, 136, itemFs, itemLh, y - 4, b.ink, b.primary, -1, -1);
+                markup += '<text font-family="Arial, Helvetica, sans-serif" font-size="' + itemFs + '" fill="' + b.ink + '">' + it.markup + '</text>';
+                y += block.h;
+            });
+            return head + '\n  ' + markup + '\n  ' + footerSvg(index, total) + '\n</svg>';
+        }
+        function svgDataUri(svg) {
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+        function fileBase(post) {
+            return String(post.title || 'post').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'post';
+        }
+        function svgForSlide(post, idx) {
+            return renderSlideSvg(post.visuals[idx], idx, post.visuals.length, post.visualStyle || 'carousel');
+        }
+        function downloadSlideSvg(post, idx) {
+            const svg = svgForSlide(post, idx);
+            if (!svg) return;
+            downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), fileBase(post) + '-card-' + (idx + 1) + '.svg');
+        }
+        function imageToPngBlob(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const w = img.naturalWidth || img.width || 1080;
+                    const h = img.naturalHeight || img.height || 1350;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('canvas failed')), 'image/png');
+                };
+                img.onerror = () => reject(new Error('image failed'));
+                img.src = src;
+            });
+        }
+        function downloadSlidePng(post, idx) {
+            const svg = svgForSlide(post, idx);
+            if (!svg) return;
+            imageToPngBlob(svgDataUri(svg)).then(blob => {
+                downloadBlob(blob, fileBase(post) + '-card-' + (idx + 1) + '.png');
+            }).catch(() => toast('Could not make the PNG.'));
+        }
+        function imageToJpegData(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const w = img.naturalWidth || img.width || 1080;
+                    const h = img.naturalHeight || img.height || 1350;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = settings.brand.bg || '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(blob => {
+                        if (!blob) { reject(new Error('Could not render an image.')); return; }
+                        blob.arrayBuffer().then(buf => resolve({ bytes: new Uint8Array(buf), width: w, height: h })).catch(reject);
+                    }, 'image/jpeg', 0.93);
+                };
+                img.onerror = () => reject(new Error('Could not render an image.'));
+                img.src = src;
+            });
+        }
+        function buildPdf(pages) {
+            const enc = new TextEncoder();
+            const parts = [];
+            let len = 0;
+            const add = (s) => { const u8 = enc.encode(s); parts.push(u8); len += u8.length; };
+            const addBin = (u8) => { parts.push(u8); len += u8.length; };
+            const offsets = [];
+            const n = pages.length;
+            const totalObjs = 2 + n * 3;
+            const kids = [];
+            for (let i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+            const obj = (num, body) => {
+                offsets[num] = len;
+                add(num + ' 0 obj\n');
+                body.forEach(p => { if (typeof p === 'string') add(p); else addBin(p); });
+                add('\nendobj\n');
+            };
+            add('%PDF-1.4\n');
+            addBin(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+            obj(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
+            obj(2, ['<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>']);
+            for (let i = 0; i < n; i++) {
+                const pg = pages[i];
+                const pageId = 3 + i * 3, contentId = pageId + 1, imgId = pageId + 2;
+                const content = 'q ' + pg.pageW + ' 0 0 ' + pg.pageH + ' 0 0 cm /Im0 Do Q\n';
+                obj(pageId, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pg.pageW + ' ' + pg.pageH + '] /Resources << /XObject << /Im0 ' + imgId + ' 0 R >> >> /Contents ' + contentId + ' 0 R >>']);
+                obj(contentId, ['<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream']);
+                obj(imgId, ['<< /Type /XObject /Subtype /Image /Width ' + pg.width + ' /Height ' + pg.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.bytes.length + ' >>\nstream\n', pg.bytes, '\nendstream']);
+            }
+            const xrefPos = len;
+            let xref = 'xref\n0 ' + (totalObjs + 1) + '\n0000000000 65535 f \n';
+            for (let i = 1; i <= totalObjs; i++) xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+            add(xref);
+            add('trailer\n<< /Size ' + (totalObjs + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
+            const out = new Uint8Array(len);
+            let pos = 0;
+            parts.forEach(p => { out.set(p, pos); pos += p.length; });
+            return out;
+        }
+        async function savePdfGallery(id) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs || !post.visuals || !post.visuals.length || refs.pdfBusy) return;
+            refs.pdfBusy = true;
+            refs.pdfBtn.disabled = true;
+            const oldLabel = refs.pdfBtn.textContent;
+            refs.pdfBtn.textContent = 'Building PDF…';
+            try {
+                const pages = [];
+                for (let i = 0; i < post.visuals.length; i++) {
+                    const jpeg = await imageToJpegData(svgDataUri(renderSlideSvg(post.visuals[i], i, post.visuals.length, post.visualStyle || 'carousel')));
+                    pages.push({ bytes: jpeg.bytes, width: jpeg.width, height: jpeg.height, pageW: 540, pageH: 675 });
+                }
+                const bytes = buildPdf(pages);
+                const filename = fileBase(post) + '-gallery.pdf';
+                downloadBlob(new Blob([bytes], { type: 'application/pdf' }), filename);
+                toast('Saved ' + filename);
+            } catch (err) {
+                toast('Could not build the PDF: ' + (err && err.message ? err.message : err), 3800);
+            } finally {
+                refs.pdfBusy = false;
+                refs.pdfBtn.disabled = false;
+                refs.pdfBtn.textContent = oldLabel;
+            }
+        }
+        function renderGallery(id) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs) return;
+            const slides = post.visuals || [];
+            refs.gallery.innerHTML = '';
+            if (!slides.length) {
+                refs.gallery.hidden = true;
+                refs.imgActions.hidden = true;
+                refs.genBtn.textContent = 'Make images';
+                return;
+            }
+            refs.gallery.hidden = false;
+            refs.imgActions.hidden = false;
+            refs.genBtn.textContent = 'Remake';
+            slides.forEach((s, i) => {
+                const card = document.createElement('div');
+                card.className = 'img-card';
+                const img = document.createElement('img');
+                img.alt = 'Post card ' + (i + 1) + ': ' + s.title;
+                img.src = svgDataUri(svgForSlide(post, i));
+                const tools = document.createElement('div');
+                tools.className = 'img-tools';
+                const bSvg = document.createElement('button');
+                bSvg.type = 'button'; bSvg.textContent = 'SVG';
+                bSvg.addEventListener('click', () => downloadSlideSvg(post, i));
+                const bPng = document.createElement('button');
+                bPng.type = 'button'; bPng.textContent = 'PNG';
+                bPng.addEventListener('click', () => downloadSlidePng(post, i));
+                tools.appendChild(bSvg); tools.appendChild(bPng);
+                card.appendChild(img); card.appendChild(tools);
+                refs.gallery.appendChild(card);
+            });
+        }
+        function openImageWizard(id) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs) return;
+            const sel = VISUAL_STYLES[post.visualStyle] ? post.visualStyle : 'highlight';
+            refs.imgStyles.innerHTML = '';
+            Object.keys(VISUAL_STYLES).forEach(key => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'img-style' + (key === sel ? ' selected' : '');
+                b.dataset.style = key;
+                b.innerHTML = '<b>' + esc(VISUAL_STYLES[key].label) + '</b><span>' + esc(VISUAL_STYLES[key].desc) + '</span>';
+                b.addEventListener('click', () => {
+                    post.visualStyle = key;
+                    saveProject();
+                    Array.prototype.forEach.call(refs.imgStyles.children, el => el.classList.toggle('selected', el.dataset.style === key));
+                });
+                refs.imgStyles.appendChild(b);
+            });
+            refs.imgWizard.hidden = false;
+        }
+        async function generateImages(id, style) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs || refs.genBusy) return;
+            if (!hasProviderKey()) {
+                openSettings();
+                toast('Add your ' + PROVIDERS[settings.provider].label + ' API key first.', 3200);
+                return;
+            }
+            style = VISUAL_STYLES[style] ? style : 'highlight';
+            post.visualStyle = style;
+            refs.imgWizard.hidden = true;
+            refs.genBusy = true;
+            refs.genBtn.disabled = true;
+            refs.genBtn.textContent = 'Designing…';
+            try {
+                let raw = '';
+                try {
+                    raw = await streamProvider(buildVisualSystemPrompt(style), [{ role: 'user', content: buildVisualUserPrompt(post, style) }], () => {});
+                } catch (err) {
+                    toast('Image request failed: ' + (err && err.message ? err.message : err), 4200);
+                    return;
+                }
+                let slides = parseVisuals(raw, style);
+                let fallback = false;
+                if (!slides || !slides.length) {
+                    slides = fallbackSlides(post, style);
+                    fallback = true;
+                }
+                if (!slides.length) { toast('Could not build images from this post yet.'); return; }
+                post.visuals = slides;
+                saveProjectNow();
+                refs.slideIdx = 0;
+                renderGallery(id);
+                renderPreviewMedia(id);
+                toast(fallback ? 'Used your post lines for a simple card set (the model reply could not be read as JSON).' : 'Made ' + slides.length + ' image' + (slides.length === 1 ? '' : 's') + '.', 3200);
+            } finally {
+                refs.genBusy = false;
+                refs.genBtn.disabled = false;
+                const postNow = getPost(id);
+                refs.genBtn.textContent = (postNow && postNow.visuals && postNow.visuals.length) ? 'Remake' : 'Make images';
+            }
+        }
+
+        /* =====================================================================
+           RUN AGENT (single post edit loop)
+           ===================================================================== */
+        const MAX_STEPS = 5;
+
+        async function runPost(id, feedback) {
+            const post = getPost(id);
+            const refs = cards[id];
+            if (!post || !refs || refs.running) return { ok: false, error: 'Post is busy.' };
+            if (!hasProviderKey()) {
+                openSettings();
+                toast('Add your ' + PROVIDERS[settings.provider].label + ' API key first.', 3200);
+                return { ok: false, error: 'Missing API key.' };
+            }
+            if (!post.current.trim() && refs.draft.value.trim()) post.current = refs.draft.value;
+            if (!post.original.trim() && post.current.trim()) post.original = post.current;
+
+            refs.running = true;
+            refs.errorText = '';
+            refs.draft.readOnly = true;
+            refs.agentbar.hidden = false;
+            refs.agentbar.classList.remove('done', 'error');
+            setStepLabel(refs, 'Step 1 of ' + MAX_STEPS);
+            setDirection(refs, 'Thinking…', true);
+            setStatus(id, 'working', 'Working…');
+            renderDock();
+
+            const system = buildSystemPrompt((state.seriesTitle || '').trim(), (state.seriesGoal || '').trim(), {
+                writeFromAttachments: !(post.original || '').trim() && !!(post.attachments && post.attachments.length)
+            });
+            const history = [{ role: 'user', content: buildUserPrompt(post, feedback) }];
+            const images = (post.attachments || []).filter(a => a.kind === 'image' && a.dataUrl).map(a => {
+                const comma = a.dataUrl.indexOf(',');
+                const semi = a.dataUrl.indexOf(';');
+                return {
+                    mime: (semi > 5 ? a.dataUrl.slice(5, semi) : (a.mime || 'image/jpeg')),
+                    data: comma >= 0 ? a.dataUrl.slice(comma + 1) : '',
+                    dataUrl: a.dataUrl
+                };
+            });
+            if (images.length) history[0].images = images;
+            const roundSteps = [];
+            let lastGood = refs.draft.value;
+            let anyChange = false;
+            let stepsDone = 0;
+            let lastDirection = '';
+
+            try {
+                for (let step = 1; step <= MAX_STEPS; step++) {
+                    const stepStart = refs.draft.value;
+                    setStepLabel(refs, 'Step ' + step + ' of ' + MAX_STEPS);
+                    setDirection(refs, 'Thinking…', true);
+                    let raw = '';
+
+                    await streamProvider(system, history, (delta, fullRaw) => {
+                        raw = fullRaw;
+                        const parsed = extractTags(raw);
+                        const dir = cleanDirection(parsed.direction);
+                        if (dir) setDirection(refs, dir, !parsed.done);
+                        if (parsed.hasPost) {
+                            const p = cleanPost(parsed.post);
+                            if (p) syncDraft(refs, post, p);
+                        }
+                    });
+
+                    const parsed = extractTags(raw);
+                    const closedTag = /<\s*\/\s*post\s*>/i.test(raw);
+                    const saidDone = /<\s*done\s*\/?\s*>/i.test(raw);
+                    const dir = cleanDirection(parsed.direction) || 'Reviewed the post.';
+                    lastDirection = dir;
+                    stepsDone = step;
+
+                    if (parsed.hasPost && !closedTag && !saidDone) {
+                        syncDraft(refs, post, stepStart);
+                        roundSteps.push({ tool: 'apply_edit', direction: dir, result: 'Incomplete reply · reverted' });
+                        break;
+                    }
+                    if (parsed.hasPost) {
+                        const newPost = cleanPost(parsed.post);
+                        const changed = !!newPost && normPost(newPost) !== normPost(stepStart);
+                        if (changed) {
+                            syncDraft(refs, post, newPost);
+                            lastGood = newPost;
+                            anyChange = true;
+                            post.updated = true;
+                            roundSteps.push({ tool: 'apply_edit', direction: dir, before: stepStart, after: newPost, result: 'Applied · ' + newPost.length + ' chars' });
+                            history.push({ role: 'assistant', content: raw });
+                            history.push({
+                                role: 'user',
+                                content: 'Tool result for apply_edit: OK. The edit is applied. Post length is ' + newPost.length + ' of 3000 characters, ' + newPost.split('\n').length + ' lines. Review the result now. If more work is needed, call apply_edit again with the complete post. If the post is ready, reply with <direction>short summary</direction><done/>.'
+                            });
+                            saveProject();
+                            continue;
+                        }
+                        roundSteps.push({ tool: 'apply_edit', direction: dir, result: 'No change' });
+                        break;
+                    }
+                    roundSteps.push({ tool: 'done', direction: dir, result: 'Finished' });
+                    break;
+                }
+            } catch (err) {
+                const msg = err && err.message ? err.message : String(err);
+                syncDraft(refs, post, lastGood);
+                // Keep any edits that were already applied before the error.
+                post.steps.push.apply(post.steps, roundSteps);
+                refs.running = false;
+                refs.errorText = 'Error: ' + msg;
+                refs.draft.readOnly = false;
+                updateAgentBar(id);
+                setStatus(id, 'error', 'Error');
+                renderDock();
+                saveProject();
+                toast('Agent error. See the message on the post.', 3800);
+                return { ok: false, error: msg };
+            }
+
+            refs.running = false;
+            refs.draft.readOnly = false;
+            post.current = refs.draft.value;
+            post.steps.push.apply(post.steps, roundSteps);
+            saveProjectNow();
+            refs.agentbar.classList.add('done');
+            setStepLabel(refs, anyChange ? 'Done · ' + stepsDone + ' step(s)' : 'Done');
+            setDirection(refs, lastDirection || 'Finished.', false);
+            setStatus(id, anyChange ? 'applied' : (post.updated ? 'applied' : 'idle'), anyChange ? 'Updated' : (post.updated ? 'Updated' : 'No change'));
+            renderDock();
+            return { ok: true, changed: anyChange, summary: lastDirection || (anyChange ? 'Updated the post.' : 'No change made.'), steps: stepsDone };
+        }
+
+        async function runAllPosts() {
+            setStep('working');
+            const total = state.posts.length;
+            toast(total > 1 ? 'Agent is editing ' + total + ' posts, one by one.' : 'Agent is editing your post.', 3000);
+            for (let i = 0; i < state.posts.length; i++) {
+                const post = state.posts[i];
+                if (!post.current.trim() && !(post.attachments && post.attachments.length)) continue;
+                setActivePost(post.id, true);
+                const res = await runPost(post.id, '');
+                if (!res.ok) {
+                    // Stop the queue on error. The user can retry from chat or start a new project.
+                    break;
+                }
+            }
+            activePostId = state.posts[0].id;
+            setStep('results');
+            const changed = state.posts.filter(p => p.updated).length;
+            toast(changed ? 'Agent finished. ' + changed + ' post' + (changed === 1 ? '' : 's') + ' updated.' : 'Agent finished with no changes.');
+        }
+
+        /* =====================================================================
+           SHARE / COPY / OPEN LINKEDIN
+           ===================================================================== */
+        function postText(post) {
+            return (post.current || '').trim();
+        }
+        function warnIfOver(post, text) {
+            if (text.length > 3000) toast('This post is over 3000 characters. LinkedIn will cut it. Trim it first.', 3500);
+        }
+        function linkedInComposerUrl(text) {
+            // Undocumented LinkedIn link: opens the web composer with the text prefilled (desktop).
+            return 'https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(text);
+        }
+        function uniqueName(used, base) {
+            let name = base, i = 2;
+            const dot = base.lastIndexOf('.');
+            const stem = dot > 0 ? base.slice(0, dot) : base;
+            const ext = dot > 0 ? base.slice(dot) : '';
+            while (used[name]) name = stem + '-' + (i++) + ext;
+            used[name] = true;
+            return name;
+        }
+        async function collectShareImages(post) {
+            const used = {};
+            const jobs = [];
+            const base = fileBase(post);
+            (post.attachments || []).forEach((att, i) => {
+                if (att.kind !== 'image' || !att.dataUrl) return;
+                jobs.push({ name: uniqueName(used, base + '-photo-' + (i + 1) + '.png'), promise: imageToPngBlob(att.dataUrl) });
+            });
+            (post.visuals || []).forEach((slide, i) => {
+                const svg = renderSlideSvg(slide, i, post.visuals.length, post.visualStyle || 'carousel');
+                jobs.push({ name: uniqueName(used, base + '-card-' + (i + 1) + '.png'), promise: imageToPngBlob(svgDataUri(svg)) });
+            });
+            const out = [];
+            for (let i = 0; i < jobs.length; i++) {
+                try {
+                    const blob = await jobs[i].promise;
+                    if (blob) out.push({ name: jobs[i].name, blob: blob });
+                } catch (e) { /* skip an image that will not render */ }
+            }
+            return out;
+        }
+        async function copyImageBlob(blob) {
+            if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') return false;
+            try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                return true;
+            } catch (e) { return false; }
+        }
+        async function buildShareMedia(post) {
+            const used = {};
+            const base = fileBase(post);
+            const srcs = [];
+            (post.attachments || []).forEach((att, i) => {
+                if (att.kind !== 'image' || !att.dataUrl) return;
+                srcs.push({ name: uniqueName(used, base + '-photo-' + (i + 1)), src: att.dataUrl, card: false });
+            });
+            (post.visuals || []).forEach((slide, i) => {
+                const svg = renderSlideSvg(slide, i, post.visuals.length, post.visualStyle || 'carousel');
+                srcs.push({ name: uniqueName(used, base + '-card-' + (i + 1)), src: svgDataUri(svg), card: true });
+            });
+            if (!srcs.length) return null;
+            if (srcs.length === 1) {
+                const blob = await imageToPngBlob(srcs[0].src);
+                return { kind: 'single', name: srcs[0].name + '.png', blob: blob };
+            }
+            // Two or more images: one PDF (LinkedIn document post), not one download per page.
+            const pages = [];
+            for (let i = 0; i < srcs.length; i++) {
+                const jpeg = await imageToJpegData(srcs[i].src);
+                let pageW, pageH;
+                if (srcs[i].card) { pageW = 540; pageH = 675; }
+                else {
+                    const scale = 675 / Math.max(jpeg.width, jpeg.height, 1);
+                    pageW = Math.max(1, Math.round(jpeg.width * scale));
+                    pageH = Math.max(1, Math.round(jpeg.height * scale));
+                }
+                pages.push({ bytes: jpeg.bytes, width: jpeg.width, height: jpeg.height, pageW: pageW, pageH: pageH });
+            }
+            const bytes = buildPdf(pages);
+            return { kind: 'pdf', name: base + '-gallery.pdf', blob: new Blob([bytes], { type: 'application/pdf' }) };
+        }
+        async function openLinkedIn(id) {
+            const post = getPost(id);
+            if (!post) return;
+            const text = postText(post);
+            if (!text) { toast('Nothing to post yet.'); return; }
+            warnIfOver(post, text);
+            const w = window.open(linkedInComposerUrl(text), '_blank');
+            if (w) { try { w.opener = null; } catch (e) { /* ignore */ } }
+            const ok = await copyText(text);
+            let media = null;
+            try { media = await buildShareMedia(post); } catch (e) { media = null; }
+            let base;
+            if (w) base = 'Opened LinkedIn with your post filled in.';
+            else if (ok) base = 'Post copied. The pop-up was blocked, so open linkedin.com and paste it.';
+            else base = 'Pop-up blocked. Open linkedin.com, copy your post, and paste it.';
+            let extra = '';
+            if (media && media.kind === 'single') {
+                const copied = await copyImageBlob(media.blob);
+                if (copied) extra = ' Image copied. Press Ctrl+V in the post to paste it.';
+                else {
+                    downloadBlob(media.blob, media.name);
+                    extra = ' Image saved to Downloads. Attach it in the post.';
+                }
+            } else if (media && media.kind === 'pdf') {
+                downloadBlob(media.blob, media.name);
+                extra = ' Saved ' + media.name + ' to Downloads. In the post, use "Add a document" to attach the carousel.';
+            }
+            toast(base + extra, media ? 6200 : 3800);
+        }
+        async function sharePost(id) {
+            const post = getPost(id);
+            if (!post) return;
+            const text = postText(post);
+            if (!text) { toast('Nothing to share yet.'); return; }
+            warnIfOver(post, text);
+            if (navigator.share) {
+                try {
+                    const imgs = await collectShareImages(post);
+                    const files = imgs.map(img => new File([img.blob], img.name, { type: 'image/png' }));
+                    const data = { title: post.title || 'LinkedIn post', text: text };
+                    const withFiles = files.length ? Object.assign({ files: files }, data) : null;
+                    const canFiles = !!(withFiles && navigator.canShare && navigator.canShare(withFiles));
+                    await navigator.share(canFiles ? withFiles : data);
+                    toast(canFiles ? 'Shared with ' + files.length + ' image' + (files.length === 1 ? '' : 's') + '.' : 'Shared.');
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+            // No share sheet here: copy the post and images, then open the LinkedIn composer.
+            await openLinkedIn(id);
+        }
+
+        /* =====================================================================
+           SETTINGS DIALOG
+           ===================================================================== */
+        const dialog = $('settings-dialog');
+        const sProvider = $('s-provider');
+        const sModel = $('s-model');
+        const sModelList = $('s-model-list');
+        const sKey = $('s-key');
+        const sKeyWrap = $('s-key-wrap');
+        const sBase = $('s-base');
+        const sBaseWrap = $('s-base-wrap');
+        const sName = $('s-name');
+        const sHeadline = $('s-headline');
+        const sNote = $('s-note');
+        const sBrand = {
+            primary: $('s-brand-primary'),
+            accent: $('s-brand-accent'),
+            bg: $('s-brand-bg'),
+            ink: $('s-brand-ink')
+        };
+
+        function fillProviderSelect(selected) {
+            sProvider.innerHTML = '';
+            Object.keys(PROVIDERS).forEach(key => {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = PROVIDERS[key].label;
+                sProvider.appendChild(opt);
+            });
+            sProvider.value = selected || settings.provider;
+        }
+        function syncSettingsFields() {
+            const p = sProvider.value;
+            const cfg = PROVIDERS[p];
+            sModelList.innerHTML = '';
+            cfg.models.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                sModelList.appendChild(opt);
+            });
+            sModel.value = getModel(p);
+            sKey.value = (p === settings.provider) ? getKey(p) : (settings.keys[p] || '').trim();
+            sKey.placeholder = cfg.keyPlaceholder || '';
+            sKeyWrap.hidden = !cfg.needsKey;
+            sBaseWrap.hidden = !cfg.showBase;
+            sBase.value = cfg.showBase ? getBase(p) : '';
+            sNote.textContent = cfg.note || '';
+        }
+        function openSettings() {
+            fillProviderSelect(settings.provider);
+            sName.value = (settings.profile && settings.profile.name) || '';
+            sHeadline.value = (settings.profile && settings.profile.headline) || '';
+            sBrand.primary.value = settings.brand.primary;
+            sBrand.accent.value = settings.brand.accent;
+            sBrand.bg.value = settings.brand.bg;
+            sBrand.ink.value = settings.brand.ink;
+            syncSettingsFields();
+            if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
+        }
+        function closeSettings() {
+            if (dialog.close) dialog.close(); else dialog.removeAttribute('open');
+        }
+        sProvider.addEventListener('change', syncSettingsFields);
+        $('settings-close').addEventListener('click', closeSettings);
+        $('settings-cancel').addEventListener('click', closeSettings);
+        $('s-clear').addEventListener('click', () => {
+            const p = sProvider.value;
+            delete settings.keys[p];
+            saveSettingsToStorage();
+            sKey.value = '';
+            toast('Key cleared for ' + PROVIDERS[p].label + '.');
+        });
+        $('s-brand-reset').addEventListener('click', () => {
+            sBrand.primary.value = DEFAULT_BRAND.primary;
+            sBrand.accent.value = DEFAULT_BRAND.accent;
+            sBrand.bg.value = DEFAULT_BRAND.bg;
+            sBrand.ink.value = DEFAULT_BRAND.ink;
+        });
+        $('s-save').addEventListener('click', () => {
+            const p = sProvider.value;
+            settings.provider = p;
+            settings.keys[p] = sKey.value.trim();
+            settings.models[p] = sModel.value.trim() || PROVIDERS[p].models[0];
+            if (PROVIDERS[p].showBase) settings.bases[p] = sBase.value.trim();
+            settings.profile = { name: sName.value.trim(), headline: sHeadline.value.trim() };
+            settings.brand = {
+                primary: normHex(sBrand.primary.value, DEFAULT_BRAND.primary),
+                accent: normHex(sBrand.accent.value, DEFAULT_BRAND.accent),
+                bg: normHex(sBrand.bg.value, DEFAULT_BRAND.bg),
+                ink: normHex(sBrand.ink.value, DEFAULT_BRAND.ink)
+            };
+            saveSettingsToStorage();
+            applyProfile();
+            state.posts.forEach(p2 => {
+                if (cards[p2.id] && p2.visuals && p2.visuals.length) {
+                    renderGallery(p2.id);
+                    renderPreviewMedia(p2.id);
+                }
+            });
+            closeSettings();
+            toast('Saved. Using ' + PROVIDERS[p].label + ' (' + getModel(p) + ').');
+        });
+        $('open-settings').addEventListener('click', openSettings);
+        dialog.addEventListener('click', (e) => { if (e.target === dialog) closeSettings(); });
+
+        /* =====================================================================
+           NEW PROJECT
+           ===================================================================== */
+        function startNewProject() {
+            const hasWork = state.posts.some(p => (p.current || '').trim());
+            if (hasWork && !confirm('Start a new project? This clears the current posts, chat, and image specs from this browser.')) return;
+            try { localStorage.removeItem(PROJECT_KEY); } catch (e) { /* ignore */ }
+            newProject();
+            Object.keys(cards).forEach(id => { cards[id].card.remove(); delete cards[id]; });
+            grid.innerHTML = '';
+            setStep('type');
+            toast('Cleared. Pick what you are working on.');
+        }
+        $('new-project').addEventListener('click', startNewProject);
+
+        /* =====================================================================
+           SWIPE + INIT
+           ===================================================================== */
+        pagerEl.querySelector('[data-role="prev"]').addEventListener('click', () => goRelative(-1));
+        pagerEl.querySelector('[data-role="next"]').addEventListener('click', () => goRelative(1));
+        let swipeStart = null;
+        grid.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) { swipeStart = null; return; }
+            const t = e.target;
+            if (t.closest && t.closest('textarea, input, select, .li-more, button, summary, .chat-list, .diff-body')) { swipeStart = null; return; }
+            swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }, { passive: true });
+        grid.addEventListener('touchend', (e) => {
+            if (!swipeStart) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - swipeStart.x;
+            const dy = t.clientY - swipeStart.y;
+            swipeStart = null;
+            if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+            goRelative(dx < 0 ? 1 : -1);
+        }, { passive: true });
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                state.posts.forEach(post => {
+                    const refs = cards[post.id];
+                    if (refs && !refs.preview.hidden) renderPreviewText(refs, post);
+                });
+            }, 150);
+        });
+        window.addEventListener('pagehide', saveProjectNow);
+        window.addEventListener('beforeunload', saveProjectNow);
+
+        loadProject();
+        if (state.step === 'type' && state.posts.some(p => (p.current || '').trim())) {
+            // Saved project with content: go back to where the user was.
+            state.step = 'results';
+        }
+        setStep(state.step);
+        if (state.step === 'compose') renderCompose();
+        if (state.step === 'type') {
+            const hasWork = state.posts.some(p => (p.current || '').trim());
+            if (hasWork) setStep('results');
+        }
+        if (!hasProviderKey()) {
+            // Do not block the draft box; the settings gear will open when a key is needed.
+            setTimeout(() => toast('Set your AI provider and key in the gear icon before the agent runs.', 3600), 500);
+        }
+    });
+    </script>
+</body>
+</html>
