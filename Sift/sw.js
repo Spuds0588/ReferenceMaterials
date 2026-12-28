@@ -1,8 +1,8 @@
 /* Sift service worker: precache the app shell, then serve it offline. */
-const CACHE_VERSION = 'sift-c1bd6434ca';
+const CACHE_VERSION = 'sift-b944aad2e0';
 const PRECACHE_PATHS = [
-  "./assets/index-B7xWDHmD.js",
-  "./assets/index-CehqH_QU.css",
+  "./assets/index-BeEPmyvp.js",
+  "./assets/index-CmJ6iwGZ.css",
   "./favicon.ico",
   "./icons/apple-touch-icon.png",
   "./icons/favicon-32.png",
