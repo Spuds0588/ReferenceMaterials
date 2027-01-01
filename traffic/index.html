@@ -99,6 +99,8 @@
     .tile-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
     .tile-value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.15; }
     .tile-sub { font-size: 12px; color: var(--muted); }
+    button.tile { text-align: left; cursor: pointer; }
+    button.tile:hover { border-color: #444; background: #101010; }
 
     /* Panels */
     .panel {
@@ -142,8 +144,9 @@
 
     /* Repo cards */
     .repo { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin-bottom: 8px; overflow: hidden; }
-    .repo-head { display: block; width: 100%; text-align: left; background: transparent; border: 0; padding: 12px 14px; }
-    .repo-head:hover { background: #0e0e0e; }
+    .repo-head { padding: 12px 14px; }
+    .repo-toggle { display: block; width: 100%; text-align: left; background: transparent; border: 0; padding: 0; }
+    .repo-toggle:hover .repo-name { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #555; }
     .repo-top { display: flex; align-items: center; gap: 6px; }
     .repo-name { font-weight: 600; font-size: 14px; word-break: break-word; }
     .badge { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; color: var(--muted); flex: none; }
@@ -156,6 +159,8 @@
     }
     .repo-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: #cfcfcf; font-variant-numeric: tabular-nums; }
     .stat { display: inline-flex; align-items: center; gap: 4px; }
+    button.stat { border: 0; background: transparent; padding: 2px 0; font-size: inherit; color: inherit; line-height: 1.4; }
+    button.stat:hover { color: #fff; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #555; }
     .stat .ic { color: var(--muted); }
     .stat.lang { color: var(--muted); }
     .repo-body { padding: 12px 14px 14px; border-top: 1px solid var(--line); }
@@ -176,12 +181,28 @@
     .chip { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); }
     .empty { font-size: 13px; padding: 12px 2px; }
 
+    /* Breakdown modal */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .72); display: flex; align-items: flex-end; justify-content: center; }
+    .modal { width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 0 16px 22px; }
+    .modal-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 0 10px; }
+    .modal-head h2 { margin: 0; font-size: 17px; font-weight: 650; }
+    .modal-total { font-size: 34px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.15; margin-top: 4px; }
+    .modal-sec { margin-top: 18px; }
+    .modal-sec h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+    .share-row, .rows li.share-row { display: block; }
+    .share-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+    .barrel { height: 4px; background: #1c1c1c; border-radius: 999px; margin-top: 5px; overflow: hidden; }
+    .barrel span { display: block; height: 100%; background: #fff; border-radius: 999px; }
+    .linkbtn { background: none; border: 0; padding: 0; color: #fff; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #555; font-size: 12px; cursor: pointer; }
+
     /* Footer */
     footer { padding: 30px 0 44px; color: var(--dim); font-size: 12px; }
     footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; }
 
     @media (min-width: 560px) {
       .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .modal-backdrop { align-items: center; padding: 24px; }
+      .modal { border-radius: 18px; max-height: 86vh; }
     }
   </style>
 </head>
@@ -200,6 +221,7 @@
     <section id="profile" aria-label="GitHub profile"></section>
     <section id="overview" class="section" aria-label="Overview"></section>
     <section id="trend" aria-label="Traffic trend"></section>
+    <section id="referrals" aria-label="Referral sources"></section>
     <section id="notice" aria-label="Data status"></section>
     <section id="repos" aria-label="Repositories">
       <div class="repos-head">
@@ -224,6 +246,8 @@
     </section>
   </main>
 
+  <div id="modalRoot" hidden></div>
+
   <footer>
     <div class="wrap">
       <span id="footerNote">Data from the GitHub API. Not affiliated with GitHub.</span>
@@ -243,6 +267,7 @@
       historyUpdatedAt: null,
       traffic: {},
       trend: new Map(),
+      lastFocus: null,
       errors: [],
       sort: 'views',
       query: '',
@@ -464,6 +489,259 @@
       return { views, clones, visitors, cloners, withTraffic, hasVisitors, hasCloners };
     }
 
+    /* ---------- Breakdowns ---------- */
+
+    const metricLabel = (metric) => ({ stars: 'Stars', forks: 'Forks', views: 'Views', clones: 'Clones', referrals: 'Referral sources' }[metric] || metric);
+
+    function repoMetricValue(repo, metric) {
+      if (metric === 'stars') return repo.stargazers_count || 0;
+      if (metric === 'forks') return repo.forks_count || 0;
+      const t = state.traffic[repo.name] || {};
+      return (metric === 'views' ? t.views14 : t.clones14) || 0;
+    }
+
+    function groupTotals(pairs) {
+      const map = new Map();
+      for (const [name, raw] of pairs) {
+        const value = Number(raw) || 0;
+        if (value <= 0) continue;
+        map.set(name, (map.get(name) || 0) + value);
+      }
+      return [...map.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+    }
+
+    function referrerCategory(source) {
+      const s = String(source || '').toLowerCase();
+      if (s === 'github.com' || s.includes('github')) return 'GitHub';
+      if (/google|bing|duckduckgo|yahoo|ecosia|brave|yandex|baidu|qwant|search/.test(s)) return 'Search engines';
+      if (/reddit|twitter|(^|\.)x\.com|facebook|linkedin|news\.ycombinator|hackernews|discord|(^|\.)t\.co|bsky|mastodon|youtube|instagram|pinterest|threads/.test(s)) return 'Social';
+      return 'Other sites';
+    }
+
+    function aggregateReferrers(repoName) {
+      const src = (state.history && state.history.referrers) || {};
+      const names = repoName ? [repoName] : Object.keys(src);
+      const map = new Map();
+      let total = 0;
+      for (const name of names) {
+        for (const r of src[name] || []) {
+          const count = Number(r && r.count) || 0;
+          if (count <= 0) continue;
+          const key = String((r && r.referrer) || 'unknown');
+          const item = map.get(key) || { name: key, value: 0, uniques: 0 };
+          item.value += count;
+          item.uniques += Number(r.uniques) || 0;
+          map.set(key, item);
+          total += count;
+        }
+      }
+      return { list: [...map.values()].sort((a, b) => b.value - a.value), total };
+    }
+
+    function aggregatePaths(repoName) {
+      const src = (state.history && state.history.paths) || {};
+      const names = repoName ? [repoName] : Object.keys(src);
+      const map = new Map();
+      for (const name of names) {
+        for (const p of src[name] || []) {
+          const count = Number(p && p.count) || 0;
+          if (count <= 0) continue;
+          const key = String((p && p.path) || '');
+          map.set(key, (map.get(key) || 0) + count);
+        }
+      }
+      return [...map.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+    }
+
+    function seriesFor(metric, repoName) {
+      const h = state.history;
+      if (!h) return [];
+      if (metric === 'views' || metric === 'clones') {
+        const dates = Object.keys(h.days || {}).sort();
+        if (!dates.length) return [];
+        let full = [];
+        for (let d = dates[0]; d <= dates[dates.length - 1]; d = addDays(d, 1)) full.push(d);
+        full = full.slice(-90);
+        return full.map((d) => {
+          const rec = h.days[d] || {};
+          let value = 0;
+          if (repoName) value = (rec[repoName] && rec[repoName][metric]) || 0;
+          else for (const r of Object.values(rec)) value += (r && r[metric]) || 0;
+          return { label: shortDate(d), value };
+        });
+      }
+      const dates = Object.keys(h.snapshots || {}).sort().slice(-90);
+      return dates.map((d) => {
+        const snap = h.snapshots[d] || {};
+        let value = 0;
+        if (repoName) value = (snap[repoName] && snap[repoName][metric]) || 0;
+        else for (const r of Object.values(snap)) value += (r && r[metric]) || 0;
+        return { label: shortDate(d), value };
+      });
+    }
+
+    function referralSeries(repoName) {
+      const h = state.history;
+      if (!h || repoName) return [];
+      const rd = h.referralDays || {};
+      const dates = Object.keys(rd).sort().slice(-90);
+      if (!dates.length) {
+        const agg = aggregateReferrers(null);
+        if (!agg.total || !h.updatedAt) return [];
+        return [{ label: shortDate(String(h.updatedAt).slice(0, 10)), value: agg.total }];
+      }
+      return dates.map((d) => {
+        let value = 0;
+        for (const rec of Object.values(rd[d] || {})) value += (rec && rec.count) || 0;
+        return { label: shortDate(d), value };
+      });
+    }
+
+    function shareRows(items, opts = {}) {
+      if (!items.length) return `<p class="muted small">${esc(opts.empty || 'No data yet.')}</p>`;
+      const total = items.reduce((sum, item) => sum + item.value, 0) || 1;
+      const max = items[0].value || 1;
+      const list = items.slice(0, opts.limit || 10);
+      return `<ul class="rows">${list.map((item) => {
+        const pct = Math.round((item.value / total) * 100);
+        const width = Math.max(2, Math.round((item.value / max) * 100));
+        return `<li class="share-row"><div class="share-top"><span class="row-name">${esc(item.name)}</span><span class="row-val">${fmt(item.value)} <span class="muted">· ${pct}%</span></span></div><div class="barrel"><span style="width:${width}%"></span></div></li>`;
+      }).join('')}</ul>`;
+    }
+
+    function renderReferrals() {
+      const mount = document.getElementById('referrals');
+      if (!state.history) { mount.innerHTML = ''; return; }
+      const agg = aggregateReferrers(null);
+      if (!agg.list.length) { mount.innerHTML = ''; return; }
+      const cats = groupTotals(agg.list.map((item) => [referrerCategory(item.name), item.value]));
+      const series = referralSeries(null);
+      mount.innerHTML = `
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Referral sources</h2>
+              <p class="muted">${fmt(agg.total)} referred views from ${agg.list.length} source${agg.list.length === 1 ? '' : 's'} · 14 days</p>
+            </div>
+            <button class="btn small" type="button" data-metric="referrals">Breakdown</button>
+          </div>
+          ${shareRows(agg.list, { limit: 6 })}
+          <div class="list-block">
+            <h3>By category</h3>
+            ${shareRows(cats, { limit: 6 })}
+          </div>
+          ${series.length > 1 ? `<div class="mini" style="margin-top:14px"><div class="mini-head"><span>Referred views per day</span><b>${fmt(series[series.length - 1].value)}</b></div>${lineChart(series, { height: 96, axis: true, unit: 'referred views' })}</div>` : '<p class="muted small" style="margin:12px 0 0">Referral trend starts from the first daily snapshot.</p>'}
+        </section>`;
+    }
+
+    function showModal(html, ariaLabel) {
+      const root = document.getElementById('modalRoot');
+      root.innerHTML = `<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(ariaLabel)}">${html}</div></div>`;
+      root.hidden = false;
+      document.documentElement.style.overflow = 'hidden';
+      state.lastFocus = document.activeElement;
+      const close = root.querySelector('.modal-close');
+      if (close) close.focus();
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modalRoot');
+      root.hidden = true;
+      root.innerHTML = '';
+      document.documentElement.style.overflow = '';
+      if (state.lastFocus && typeof state.lastFocus.focus === 'function') state.lastFocus.focus();
+      state.lastFocus = null;
+    }
+
+    function openMetric(metric, repoName) {
+      const repo = repoName ? state.repos.find((r) => r.name === repoName) : null;
+      const label = metricLabel(metric);
+      const scope = repo ? repo.name : 'All public repos';
+      const secs = [];
+      let total = 0;
+      let sub = '';
+      const series = metric === 'referrals' ? referralSeries(repoName) : seriesFor(metric, repoName);
+
+      if (metric === 'views' || metric === 'clones') {
+        if (repo) {
+          const t = state.traffic[repo.name] || {};
+          total = (metric === 'views' ? t.views14 : t.clones14) || 0;
+          const u = metric === 'views' ? t.visitors14 : t.cloneVisitors14;
+          sub = `${u != null ? `${fmt(u)} ${metric === 'views' ? 'visitors' : 'unique cloners'} · ` : ''}last 14 days`;
+        } else {
+          const s = trafficSummary();
+          total = metric === 'views' ? s.views : s.clones;
+          const u = metric === 'views' ? s.visitors : s.cloners;
+          const hasU = metric === 'views' ? s.hasVisitors : s.hasCloners;
+          sub = `${hasU ? `${fmt(u)} ${metric === 'views' ? 'visitors' : 'unique cloners'} · ` : ''}last 14 days`;
+        }
+      } else if (metric === 'stars' || metric === 'forks') {
+        if (repo) {
+          total = (metric === 'stars' ? repo.stargazers_count : repo.forks_count) || 0;
+          sub = 'current total';
+        } else {
+          total = state.repos.reduce((sum, r) => sum + ((metric === 'stars' ? r.stargazers_count : r.forks_count) || 0), 0);
+          sub = `${state.repos.length} public repos · current total`;
+        }
+      } else if (metric === 'referrals') {
+        const agg = aggregateReferrers(repoName);
+        total = agg.total;
+        sub = `${agg.list.length} source${agg.list.length === 1 ? '' : 's'} · 14 days`;
+      }
+
+      const unit = metric === 'views' ? 'views' : metric === 'clones' ? 'clones' : metric === 'stars' ? 'stars' : metric === 'forks' ? 'forks' : 'referred views';
+      if (!series.length) {
+        secs.push('<section class="modal-sec"><h3>Over time</h3><p class="muted small">No daily history yet.</p></section>');
+      } else {
+        const sum = series.reduce((s, p) => s + p.value, 0);
+        secs.push(`<section class="modal-sec"><h3>Over time</h3>${lineChart(series, { height: 140, axis: series.length > 1, unit })}<p class="muted small" style="margin:6px 0 0">${series.length} day${series.length === 1 ? '' : 's'} · ${fmt(sum)} total${series.length < 2 ? ' · one snapshot per day, so the trend grows over time' : ''}</p></section>`);
+      }
+
+      if (metric === 'views' || metric === 'referrals') {
+        const agg = aggregateReferrers(repoName);
+        secs.push(`<section class="modal-sec"><h3>By source · 14 days</h3>${shareRows(agg.list, { empty: 'No referral sources yet.' })}<p class="muted small" style="margin:8px 0 0">GitHub lists only referred views. Direct visits are not listed as a source.</p></section>`);
+        const cats = groupTotals(agg.list.map((item) => [referrerCategory(item.name), item.value]));
+        secs.push(`<section class="modal-sec"><h3>By category · 14 days</h3>${shareRows(cats, { empty: 'No source categories yet.' })}</section>`);
+      }
+
+      if (metric === 'views') {
+        const paths = aggregatePaths(repoName);
+        secs.push(`<section class="modal-sec"><h3>By page · 14 days</h3>${shareRows(paths, { empty: 'No page data yet.' })}</section>`);
+      }
+
+      if (!repo && metric !== 'referrals') {
+        const byRepo = groupTotals(state.repos.map((r) => [r.name, repoMetricValue(r, metric)]));
+        secs.push(`<section class="modal-sec"><h3>By repo${metric === 'stars' || metric === 'forks' ? '' : ' · 14 days'}</h3>${shareRows(byRepo, { empty: 'No data yet.' })}</section>`);
+        const byLang = groupTotals(state.repos.map((r) => [r.language || 'No language', repoMetricValue(r, metric)]));
+        secs.push(`<section class="modal-sec"><h3>By language</h3>${shareRows(byLang, { empty: 'No data yet.' })}</section>`);
+      }
+
+      if (metric === 'referrals') {
+        const src = (state.history && state.history.referrers) || {};
+        if (repo) {
+          secs.push('<p class="muted small" style="margin:12px 0 0">Source trend is kept for all repos combined.</p>');
+        } else {
+          const byRepo = groupTotals(Object.keys(src).map((name) => [name, (src[name] || []).reduce((sum, r) => sum + ((r && r.count) || 0), 0)]));
+          secs.push(`<section class="modal-sec"><h3>By repo · 14 days</h3>${shareRows(byRepo, { empty: 'No referral data yet.' })}</section>`);
+        }
+      }
+
+      if (metric === 'clones') secs.push('<p class="muted small" style="margin:14px 0 0">Clones include automatic copies by bots, CI and build tools. Views and referral sources show human interest better.</p>');
+      if ((metric === 'stars' || metric === 'forks') && series.length < 2) secs.push('<p class="muted small" style="margin:14px 0 0">Stars and forks are saved as a daily snapshot. The trend grows from the first snapshot.</p>');
+
+      showModal(`
+        <div class="modal-head">
+          <div>
+            <h2>${esc(label)}</h2>
+            <p class="muted small" style="margin:2px 0 0">${esc(scope)}</p>
+          </div>
+          <button class="btn small modal-close" type="button" data-modal-close>Close</button>
+        </div>
+        <div class="modal-total">${fmt(total)}</div>
+        <p class="muted small" style="margin:2px 0 0">${esc(sub)}</p>
+        ${secs.join('')}`, `${label} breakdown for ${scope}`);
+    }
+
     /* ---------- Render ---------- */
 
     function render() {
@@ -471,6 +749,7 @@
       renderProfile();
       renderOverview();
       renderTrend();
+      renderReferrals();
       renderNotice();
       renderRepos();
       renderFooter();
@@ -512,26 +791,26 @@
 
       mount.innerHTML = `
         <div class="tiles">
-          <div class="tile">
+          <button class="tile" type="button" data-metric="stars">
             <span class="tile-label">Stars</span>
             <span class="tile-value">${fmt(totalStars)}</span>
             <span class="tile-sub">${state.repos.length} public repos</span>
-          </div>
-          <div class="tile">
+          </button>
+          <button class="tile" type="button" data-metric="forks">
             <span class="tile-label">Forks</span>
             <span class="tile-value">${fmt(totalForks)}</span>
             <span class="tile-sub">across all repos</span>
-          </div>
-          <div class="tile">
+          </button>
+          <button class="tile" type="button" data-metric="views">
             <span class="tile-label">Views · 14d</span>
             <span class="tile-value">${hasTraffic ? fmt(s.views) : '—'}</span>
             <span class="tile-sub">${hasTraffic ? (s.hasVisitors ? `${fmt(s.visitors)} visitors` : 'page views') : 'no traffic data'}</span>
-          </div>
-          <div class="tile">
+          </button>
+          <button class="tile" type="button" data-metric="clones">
             <span class="tile-label">Clones · 14d</span>
             <span class="tile-value">${hasTraffic ? fmt(s.clones) : '—'}</span>
             <span class="tile-sub">${hasTraffic ? (s.hasCloners ? `${fmt(s.cloners)} unique cloners` : 'full clones') : 'no traffic data'}</span>
-          </div>
+          </button>
         </div>
         <p class="muted small" style="margin:10px 2px 0">${esc(sourceNote)}</p>
         <p class="muted small" style="margin:4px 2px 0">Views = times a repo page was opened. Clones = times the repo was copied, including automatic copies by bots and build tools.</p>`;
@@ -571,6 +850,7 @@
             </div>
           </div>
           ${lineChart(points, { height: 150, axis: true, unit: label.toLowerCase() })}
+          <p style="margin:10px 0 0;text-align:right"><button class="linkbtn" type="button" data-metric="${metric}">Open ${label.toLowerCase()} breakdown</button></p>
         </section>`;
     }
 
@@ -641,22 +921,24 @@
       const expanded = state.expanded.has(name);
       return `
         <article class="repo${expanded ? ' open' : ''}" data-repo="${esc(name)}">
-          <button class="repo-head" type="button" data-toggle="${esc(name)}" aria-expanded="${expanded}">
-            <div class="repo-top">
-              <span class="repo-name">${esc(name)}</span>
-              ${repo.fork ? '<span class="badge">fork</span>' : ''}
-              ${repo.archived ? '<span class="badge">archived</span>' : ''}
-              <span class="chev">${ICON.chevron}</span>
-            </div>
-            ${repo.description ? `<p class="repo-desc">${esc(repo.description)}</p>` : ''}
+          <div class="repo-head">
+            <button class="repo-toggle" type="button" data-toggle="${esc(name)}" aria-expanded="${expanded}">
+              <div class="repo-top">
+                <span class="repo-name">${esc(name)}</span>
+                ${repo.fork ? '<span class="badge">fork</span>' : ''}
+                ${repo.archived ? '<span class="badge">archived</span>' : ''}
+                <span class="chev">${ICON.chevron}</span>
+              </div>
+              ${repo.description ? `<p class="repo-desc">${esc(repo.description)}</p>` : ''}
+            </button>
             <div class="repo-stats">
-              <span class="stat" title="Stars">${ICON.star}${fmt(repo.stargazers_count || 0)}</span>
-              <span class="stat" title="Forks">${ICON.fork}${fmt(repo.forks_count || 0)}</span>
-              <span class="stat" title="Views, last 14 days">${ICON.eye}${t.views14 == null ? '—' : fmt(t.views14)}</span>
-              <span class="stat" title="Clones, last 14 days">${ICON.download}${t.clones14 == null ? '—' : fmt(t.clones14)}</span>
+              <button class="stat" type="button" data-metric="stars" data-repo="${esc(name)}" title="Stars breakdown">${ICON.star}${fmt(repo.stargazers_count || 0)}</button>
+              <button class="stat" type="button" data-metric="forks" data-repo="${esc(name)}" title="Forks breakdown">${ICON.fork}${fmt(repo.forks_count || 0)}</button>
+              <button class="stat" type="button" data-metric="views" data-repo="${esc(name)}" title="Views breakdown">${ICON.eye}${t.views14 == null ? '—' : fmt(t.views14)}</button>
+              <button class="stat" type="button" data-metric="clones" data-repo="${esc(name)}" title="Clones breakdown">${ICON.download}${t.clones14 == null ? '—' : fmt(t.clones14)}</button>
               ${repo.language ? `<span class="stat lang">${esc(repo.language)}</span>` : ''}
             </div>
-          </button>
+          </div>
           <div class="repo-body"${expanded ? '' : ' hidden'}>${expanded ? repoBody(repo) : ''}</div>
         </article>`;
     }
@@ -728,7 +1010,7 @@
     function toggleRepo(name) {
       const card = Array.from(document.querySelectorAll('.repo')).find((el) => el.dataset.repo === name);
       if (!card) return;
-      const head = card.querySelector('.repo-head');
+      const head = card.querySelector('.repo-toggle');
       const body = card.querySelector('.repo-body');
       const isOpen = state.expanded.has(name);
       if (isOpen) {
@@ -767,6 +1049,17 @@
     }
 
     document.addEventListener('click', (event) => {
+      const metricBtn = event.target.closest('[data-metric]');
+      if (metricBtn) {
+        openMetric(metricBtn.dataset.metric, metricBtn.dataset.repo || null);
+        return;
+      }
+
+      if (event.target.closest('[data-modal-close]') || (event.target.classList && event.target.classList.contains('modal-backdrop'))) {
+        closeModal();
+        return;
+      }
+
       const trendBtn = event.target.closest('[data-trend]');
       if (trendBtn) {
         state.trendMetric = trendBtn.dataset.trend;
@@ -778,6 +1071,10 @@
       if (toggle) {
         toggleRepo(toggle.dataset.toggle);
       }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !document.getElementById('modalRoot').hidden) closeModal();
     });
 
     document.getElementById('searchInput').addEventListener('input', (event) => {

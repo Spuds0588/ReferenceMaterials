@@ -59,6 +59,7 @@ function emptyHistory() {
     snapshots: {},
     referrers: {},
     paths: {},
+    referralDays: {},
   };
 }
 
@@ -80,7 +81,7 @@ try {
   history = emptyHistory();
 }
 history = { ...emptyHistory(), ...history, version: 1, owner: OWNER };
-for (const key of ['repos', 'days', 'windows', 'snapshots', 'referrers', 'paths']) {
+for (const key of ['repos', 'days', 'windows', 'snapshots', 'referrers', 'paths', 'referralDays']) {
   if (!history[key] || typeof history[key] !== 'object') history[key] = {};
 }
 
@@ -203,6 +204,18 @@ for (const date of Object.keys(history.snapshots)) {
   }
 }
 
+// Keep one day of total referral counts per source across all repos.
+const referralDay = {};
+for (const list of Object.values(history.referrers)) {
+  for (const r of list || []) {
+    const name = String((r && r.referrer) || 'unknown');
+    const rec = (referralDay[name] ||= { count: 0, uniques: 0 });
+    rec.count += Number(r.count) || 0;
+    rec.uniques += Number(r.uniques) || 0;
+  }
+}
+history.referralDays[today] = referralDay;
+
 // Keep roughly two years of daily history.
 const cutoff = new Date(Date.now() - MAX_DAYS * 86400000).toISOString().slice(0, 10);
 for (const date of Object.keys(history.days)) {
@@ -210,6 +223,9 @@ for (const date of Object.keys(history.days)) {
 }
 for (const date of Object.keys(history.snapshots)) {
   if (date < cutoff) delete history.snapshots[date];
+}
+for (const date of Object.keys(history.referralDays)) {
+  if (date < cutoff) delete history.referralDays[date];
 }
 
 history.updatedAt = new Date().toISOString();
