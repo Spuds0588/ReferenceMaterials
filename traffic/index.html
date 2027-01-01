@@ -65,7 +65,6 @@
     .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 52px; }
     .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; font-size: 14px; letter-spacing: .01em; }
     .brand svg { width: 16px; height: 16px; fill: currentColor; }
-    .top-actions { display: flex; align-items: center; gap: 8px; }
 
     /* Buttons */
     .btn {
@@ -76,11 +75,8 @@
       text-decoration: none; font-weight: 500; font-size: 13px; white-space: nowrap;
     }
     .btn:hover { border-color: #444; background: #181818; }
-    .btn.primary { background: #fff; color: #000; border-color: #fff; }
-    .btn.primary:hover { background: #e6e6e6; }
     .btn.small { min-height: 32px; padding: 0 12px; font-size: 12px; }
     .btn:disabled { opacity: .5; cursor: default; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; display: inline-block; margin-right: 2px; }
 
     /* Profile */
     .profile { display: flex; gap: 14px; align-items: flex-start; padding-top: 20px; }
@@ -120,14 +116,10 @@
     /* Charts */
     .chart { display: block; width: 100%; height: auto; color: #fff; overflow: visible; }
     .chart .axis { fill: #8c8c8c; font-size: 18px; font-family: inherit; }
+    .chart .val { fill: #fff; font-size: 26px; font-weight: 700; font-family: inherit; font-variant-numeric: tabular-nums; }
+    .chart .val.last { fill: #b5b5b5; font-weight: 500; }
 
-    /* Notice / setup */
-    .notice .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .steps { margin-top: 12px; font-size: 13px; color: #cfcfcf; }
-    .steps summary { cursor: pointer; color: #fff; font-weight: 500; }
-    .steps ol { padding-left: 18px; margin: 8px 0 0; }
-    .steps li { margin-bottom: 6px; }
-    .steps p { margin: 8px 0 0; }
+    /* Notice */
     .error { border-color: #555; background: #111; }
 
     /* Repos toolbar */
@@ -188,26 +180,6 @@
     footer { padding: 30px 0 44px; color: var(--dim); font-size: 12px; }
     footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; }
 
-    /* Dialog */
-    .dialog {
-      border: 1px solid #333; border-radius: 18px; background: #0a0a0a; color: var(--text);
-      padding: 0; width: min(92vw, 440px); max-height: 90dvh; overflow: auto;
-    }
-    .dialog::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(4px); }
-    .dialog-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-    .dialog h2 { margin: 0; font-size: 17px; }
-    .dialog p { margin: 0; font-size: 13px; }
-    .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
-    .field input {
-      min-height: 42px; border-radius: 10px; border: 1px solid #333; background: #000;
-      padding: 0 12px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: #fff;
-    }
-    .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #cfcfcf; }
-    .check input { accent-color: #fff; width: 16px; height: 16px; }
-    .status { font-size: 12px; min-height: 16px; margin: 0; }
-    .status.err { color: #fff; font-weight: 600; }
-    .dialog-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 2px; }
-
     @media (min-width: 560px) {
       .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
@@ -220,9 +192,6 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="8" width="3" height="7" rx="0.6"/><rect x="6.5" y="4" width="3" height="11" rx="0.6"/><rect x="12" y="1" width="3" height="14" rx="0.6"/></svg>
         <span>Repo Traffic</span>
       </a>
-      <div class="top-actions">
-        <button class="btn small" id="tokenBtn" type="button">Token</button>
-      </div>
     </div>
   </header>
 
@@ -262,46 +231,16 @@
     </div>
   </footer>
 
-  <dialog id="tokenDialog" class="dialog" aria-labelledby="tokenTitle">
-    <div class="dialog-body">
-      <h2 id="tokenTitle">Connect GitHub token</h2>
-      <p class="muted">The token stays in this browser and is sent only to <code>api.github.com</code>. It lets the page read traffic for your public repos.</p>
-      <label class="field">
-        <span>Read-only token</span>
-        <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_… or ghp_…">
-      </label>
-      <label class="check"><input id="tokenRemember" type="checkbox" checked> Remember on this device</label>
-      <p id="tokenStatus" class="status muted" role="status"></p>
-      <details class="steps">
-        <summary>How to make a safe token</summary>
-        <ol>
-          <li>Open <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub token settings</a> and create a fine-grained token.</li>
-          <li>Repository access: all repositories on your account.</li>
-          <li>Repository permissions: <b>Administration → Read-only</b>. Nothing else is needed.</li>
-          <li>Generate the token, paste it here, and save. You can remove it at any time.</li>
-        </ol>
-        <p class="muted small">Unchecked “Remember” keeps the token for this tab only. Checked uses this browser's local storage. Do not use a token on a shared device.</p>
-      </details>
-      <div class="dialog-actions">
-        <button class="btn" id="tokenRemove" type="button">Remove token</button>
-        <button class="btn" id="tokenCancel" type="button">Cancel</button>
-        <button class="btn primary" id="tokenSave" type="button">Save &amp; load</button>
-      </div>
-    </div>
-  </dialog>
-
   <script>
     'use strict';
 
     const OWNER = 'Spuds0588';
-    const TOKEN_KEY = 'repoTraffic.token';
 
     const state = {
       profile: null,
       repos: [],
       history: null,
       historyUpdatedAt: null,
-      live: {},
       traffic: {},
       trend: new Map(),
       errors: [],
@@ -317,7 +256,6 @@
       fork: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.2"/><circle cx="18" cy="5" r="2.2"/><circle cx="12" cy="19" r="2.2"/><path d="M6 7.2v2.8a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7.2M12 13v3.8"/></svg>',
       eye: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>',
       download: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>',
-      key: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="3.4"/><path d="M10.5 12.5L19.5 3.5M16.5 6.5l2 2M14 9l1.6 1.6"/></svg>',
       chevron: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
       external: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M10 6H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>',
     };
@@ -353,25 +291,10 @@
       return out;
     };
 
-    /* ---------- Token storage ---------- */
-
-    function getToken() {
-      try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
-    }
-    function saveToken(value, remember) {
-      clearToken();
-      try { (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, value); } catch { /* storage blocked */ }
-    }
-    function clearToken() {
-      try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ }
-    }
-
     /* ---------- GitHub API ---------- */
 
     async function gh(path) {
       const headers = { Accept: 'application/vnd.github+json' };
-      const token = getToken();
-      if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch(`https://api.github.com${path}`, { headers, cache: 'no-store' });
       if (res.status === 204) return null;
       const body = await res.json().catch(() => null);
@@ -408,51 +331,6 @@
         state.history = data;
         state.historyUpdatedAt = data.updatedAt;
       } catch { /* no history yet */ }
-    }
-
-    async function loadLiveTraffic() {
-      state.live = {};
-      const repos = state.repos.slice();
-      let index = 0;
-      async function worker() {
-        while (index < repos.length) {
-          const repo = repos[index++];
-          try {
-            const [views, clones, referrers, paths] = await Promise.all([
-              gh(`/repos/${OWNER}/${repo.name}/traffic/views`),
-              gh(`/repos/${OWNER}/${repo.name}/traffic/clones`),
-              gh(`/repos/${OWNER}/${repo.name}/traffic/popular/referrers`),
-              gh(`/repos/${OWNER}/${repo.name}/traffic/popular/paths`),
-            ]);
-            const daily = {};
-            const add = (items, field) => {
-              (items || []).forEach((item) => {
-                const date = String(item && item.timestamp || '').slice(0, 10);
-                if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-                const rec = (daily[date] ||= { views: 0, clones: 0 });
-                rec[field] = Number(item.count) || 0;
-              });
-            };
-            add(views && views.views, 'views');
-            add(clones && clones.clones, 'clones');
-            state.live[repo.name] = {
-              at: new Date().toISOString(),
-              views14: views && views.count != null ? views.count : 0,
-              visitors14: views && views.uniques != null ? views.uniques : 0,
-              clones14: clones && clones.count != null ? clones.count : 0,
-              cloneVisitors14: clones && clones.uniques != null ? clones.uniques : 0,
-              daily,
-              referrers: (referrers || []).map((r) => ({ referrer: r.referrer, count: Number(r.count) || 0, uniques: Number(r.uniques) || 0 })),
-              paths: (paths || []).map((p) => ({ path: p.path, title: p.title || '', count: Number(p.count) || 0, uniques: Number(p.uniques) || 0 })),
-            };
-          } catch (e) {
-            if (e.status === 401) throw e;
-            /* 403 / 404: traffic not readable for this repo; continue */
-          }
-        }
-      }
-      const workers = Math.max(1, Math.min(4, repos.length));
-      await Promise.all(Array.from({ length: workers }, worker));
     }
 
     /* ---------- Data merge ---------- */
@@ -497,21 +375,6 @@
           if (any) entry = { ...entry, source: 'history', at: h.updatedAt, views14: views, clones14: clones };
         }
 
-        const live = state.live[name];
-        if (live) {
-          entry = {
-            source: 'live',
-            at: live.at,
-            views14: live.views14,
-            visitors14: live.visitors14,
-            clones14: live.clones14,
-            cloneVisitors14: live.cloneVisitors14,
-            referrers: live.referrers,
-            paths: live.paths,
-            daily: { ...daily, ...live.daily },
-          };
-        }
-
         traffic[name] = entry;
       }
 
@@ -532,29 +395,58 @@
 
     /* ---------- Render helpers ---------- */
 
-    function barChart(points, opts = {}) {
+    function lineChart(points, opts = {}) {
       if (!points.length) return '';
       const height = opts.height || 120;
       const showAxis = opts.axis !== false;
+      const showLabels = opts.labels !== false;
       const unit = opts.unit || '';
       const width = 600;
-      const padBottom = showAxis ? 16 : 0;
-      const plotH = height - padBottom;
+      const padX = 10;
+      const padTop = showLabels ? 28 : 8;
+      const padBottom = showAxis ? 22 : 6;
+      const plotH = height - padTop - padBottom;
+      const baseY = padTop + plotH;
       const max = Math.max(1, ...points.map((p) => p.value));
       const n = points.length;
-      const gap = n > 40 ? 0.6 : 2;
-      const barW = (width - gap * (n - 1)) / n;
-      const bars = points.map((p, i) => {
-        const h = p.value > 0 ? Math.max(2, (p.value / max) * (plotH - 2)) : 0;
-        const x = i * (barW + gap);
-        const y = plotH - h;
-        const opacity = p.value === 0 ? 0.14 : (i === n - 1 ? 1 : 0.68);
-        return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0.8, barW).toFixed(2)}" height="${h.toFixed(2)}" rx="${Math.min(1.5, barW / 2).toFixed(2)}" fill="currentColor" opacity="${opacity}"><title>${esc(p.label)}: ${fmt(p.value)}${unit ? ` ${esc(unit)}` : ''}</title></rect>`;
+      const xAt = (i) => (n === 1 ? width / 2 : padX + (i * (width - padX * 2)) / (n - 1));
+      const yAt = (value) => baseY - (value / max) * plotH;
+      const coords = points.map((p, i) => ({ x: xAt(i), y: yAt(p.value), p, i }));
+      const firstC = coords[0];
+      const lastC = coords[n - 1];
+      const line = coords.map((c, i) => `${i ? 'L' : 'M'}${c.x.toFixed(2)} ${c.y.toFixed(2)}`).join(' ');
+      const area = `${line} L${lastC.x.toFixed(2)} ${baseY.toFixed(2)} L${firstC.x.toFixed(2)} ${baseY.toFixed(2)} Z`;
+
+      let peakIdx = 0;
+      for (let i = 1; i < n; i++) if (points[i].value > points[peakIdx].value) peakIdx = i;
+      const peakC = coords[peakIdx];
+
+      const dots = coords.map((c) => {
+        const strong = (c.i === peakIdx && c.p.value > 0) || c.i === n - 1;
+        return `<circle cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${strong ? 5.5 : 3}" fill="currentColor" opacity="${c.p.value === 0 ? 0.3 : 1}"><title>${esc(c.p.label)}: ${fmt(c.p.value)}${unit ? ` ${esc(unit)}` : ''}</title></circle>`;
       }).join('');
+
+      let labels = '';
+      if (showLabels) {
+        const labelY = (c) => Math.max(22, c.y - 12).toFixed(2);
+        if (peakC.p.value > 0) {
+          const x = Math.min(width - 34, Math.max(34, peakC.x)).toFixed(2);
+          labels += `<text class="val" x="${x}" y="${labelY(peakC)}" text-anchor="middle">${fmt(peakC.p.value)}</text>`;
+        }
+        const nearPeak = peakIdx === n - 1 || Math.abs(lastC.x - peakC.x) < 70;
+        if (!nearPeak) {
+          labels += `<text class="val last" x="${(width - 2).toFixed(2)}" y="${labelY(lastC)}" text-anchor="end">${fmt(lastC.p.value)}</text>`;
+        }
+      }
+
+      const peakGuide = peakC.p.value > 0
+        ? `<line x1="${peakC.x.toFixed(2)}" y1="${peakC.y.toFixed(2)}" x2="${peakC.x.toFixed(2)}" y2="${baseY.toFixed(2)}" stroke="currentColor" stroke-opacity=".2" stroke-width="1.5" stroke-dasharray="5 5"/>`
+        : '';
+      const baseline = `<line x1="0" y1="${baseY.toFixed(2)}" x2="${width}" y2="${baseY.toFixed(2)}" stroke="currentColor" stroke-opacity=".14" stroke-width="1.5"/>`;
       const axis = showAxis
         ? `<text class="axis" x="0" y="${height - 2}">${esc(points[0].label)}</text><text class="axis" x="${width}" y="${height - 2}" text-anchor="end">${esc(points[n - 1].label)}</text>`
         : '';
-      return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Bar chart, ${n} days">${bars}${axis}</svg>`;
+      return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Line chart, ${n} day${n === 1 ? '' : 's'}, high ${fmt(peakC.p.value)}${unit ? ` ${esc(unit)}` : ''}">${baseline}<path d="${area}" fill="currentColor" opacity=".07"/>${peakGuide}<path d="${line}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}${labels}${axis}</svg>`;
     }
 
     function trafficSummary() {
@@ -576,18 +468,12 @@
 
     function render() {
       document.getElementById('loading').hidden = true;
-      renderHeader();
       renderProfile();
       renderOverview();
       renderTrend();
       renderNotice();
       renderRepos();
       renderFooter();
-    }
-
-    function renderHeader() {
-      const connected = !!getToken();
-      document.getElementById('tokenBtn').innerHTML = `${connected ? '<span class="dot" aria-hidden="true"></span>' : ''}${ICON.key}<span>${connected ? 'Token on' : 'Token'}</span>`;
     }
 
     function renderProfile() {
@@ -619,11 +505,9 @@
       const totalForks = state.repos.reduce((sum, r) => sum + (r.forks_count || 0), 0);
       const s = trafficSummary();
       const hasTraffic = s.withTraffic > 0;
-      const live = Object.keys(state.live).length > 0;
 
       let sourceNote = '';
-      if (live) sourceNote = `Traffic is live from GitHub. Stars and forks are live.`;
-      else if (hasTraffic) sourceNote = `Traffic collected ${fmtDate(state.historyUpdatedAt)}. Stars and forks are live.`;
+      if (hasTraffic) sourceNote = `Traffic collected ${fmtDate(state.historyUpdatedAt)}. Stars and forks are live.`;
       else sourceNote = `Stars, forks and repo details are live. Traffic is not collected yet.`;
 
       mount.innerHTML = `
@@ -649,7 +533,8 @@
             <span class="tile-sub">${hasTraffic ? (s.hasCloners ? `${fmt(s.cloners)} unique cloners` : 'full clones') : 'no traffic data'}</span>
           </div>
         </div>
-        <p class="muted small" style="margin:10px 2px 0">${esc(sourceNote)}</p>`;
+        <p class="muted small" style="margin:10px 2px 0">${esc(sourceNote)}</p>
+        <p class="muted small" style="margin:4px 2px 0">Views = times a repo page was opened. Clones = times the repo was copied, including automatic copies by bots and build tools.</p>`;
     }
 
     function renderTrend() {
@@ -668,7 +553,9 @@
         value: (state.trend.get(d) && state.trend.get(d)[metric]) || 0,
       }));
       const total = points.reduce((sum, p) => sum + p.value, 0);
-      const peak = points.reduce((max, p) => Math.max(max, p.value), 0);
+      let peakIdx = 0;
+      for (let i = 1; i < points.length; i++) if (points[i].value > points[peakIdx].value) peakIdx = i;
+      const peak = points[peakIdx].value;
       const label = metric === 'views' ? 'Views' : 'Clones';
 
       mount.innerHTML = `
@@ -676,14 +563,14 @@
           <div class="panel-head">
             <div>
               <h2>${label} trend</h2>
-              <p class="muted">${points.length} day${points.length === 1 ? '' : 's'} · ${fmt(total)} total · peak ${fmt(peak)}</p>
+              <p class="muted">${points.length} day${points.length === 1 ? '' : 's'} · ${fmt(total)} total · high ${fmt(peak)} on ${esc(points[peakIdx].label)}</p>
             </div>
             <div class="seg" role="group" aria-label="Trend metric">
               <button type="button" data-trend="views" class="${metric === 'views' ? 'on' : ''}" aria-pressed="${metric === 'views'}">Views</button>
               <button type="button" data-trend="clones" class="${metric === 'clones' ? 'on' : ''}" aria-pressed="${metric === 'clones'}">Clones</button>
             </div>
           </div>
-          ${barChart(points, { height: 140, axis: true, unit: label.toLowerCase() })}
+          ${lineChart(points, { height: 150, axis: true, unit: label.toLowerCase() })}
         </section>`;
     }
 
@@ -697,44 +584,18 @@
           <section class="panel error">
             <h2>Some data could not load</h2>
             <p class="muted">${esc(state.errors.join(' · '))}</p>
-            ${rate && !getToken() ? '<p class="muted small">GitHub allows 60 requests per hour without a token. Connect a token to raise the limit.</p>' : ''}
+            ${rate ? '<p class="muted small">GitHub allows 60 requests per hour without a login. Wait a little and reload the page.</p>' : ''}
           </section>`);
       }
 
       if (!state.loading && state.repos.length) {
         const s = trafficSummary();
-        const token = getToken();
         if (s.withTraffic === 0) {
-          if (token) {
-            parts.push(`
-              <section class="panel notice">
-                <h2>Token connected, but no traffic returned</h2>
-                <p class="muted">The token needs <b>Administration: Read-only</b> permission on these repositories. Traffic is only available to users with push access.</p>
-                <div class="actions">
-                  <button class="btn" type="button" data-action="open-token">Change token</button>
-                </div>
-              </section>`);
-          } else {
-            parts.push(`
-              <section class="panel notice">
-                <h2>Traffic is not collected yet</h2>
-                <p class="muted">Stars, forks and repo details load live from GitHub. Views, clones and referrers need a token. Choose one of the two ways below.</p>
-                <div class="actions">
-                  <button class="btn primary" type="button" data-action="open-token">Connect read-only token</button>
-                </div>
-                <details class="steps">
-                  <summary>Collect traffic daily with GitHub Actions (no token in the browser)</summary>
-                  <ol>
-                    <li>Create a fine-grained token at <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub token settings</a>.</li>
-                    <li>Repository access: all repositories on your account.</li>
-                    <li>Repository permissions: <b>Administration → Read-only</b>. Nothing else.</li>
-                    <li>Add it as a repository secret named <code>TRAFFIC_PAT</code> in this repo's Settings → Secrets and variables → Actions.</li>
-                    <li>Open the Actions tab and run <b>Collect repo traffic</b>. It also runs daily.</li>
-                  </ol>
-                  <p class="muted small">The workflow writes <code>traffic/data/history.json</code>. The page reads that public file, so visitors never need a token. The browser can also show live traffic when you connect a token yourself.</p>
-                </details>
-              </section>`);
-          }
+          parts.push(`
+            <section class="panel notice">
+              <h2>Traffic is not collected yet</h2>
+              <p class="muted">Stars, forks and repo details load live from GitHub. Views, clones and referrers come from the daily collector. Run the <b>Collect repo traffic</b> workflow in the repository's Actions tab to fill this page.</p>
+            </section>`);
         }
       }
 
@@ -819,17 +680,16 @@
         parts.push(`
           <div class="mini">
             <div class="mini-head"><span>Views · 14 days</span><b>${t.views14 == null ? '—' : fmt(t.views14)}</b></div>
-            ${barChart(viewPoints, { height: 68, axis: false, unit: 'views' })}
+            ${lineChart(viewPoints, { height: 84, axis: false, unit: 'views' })}
           </div>
           <div class="mini">
             <div class="mini-head"><span>Clones · 14 days</span><b>${t.clones14 == null ? '—' : fmt(t.clones14)}</b></div>
-            ${barChart(clonePoints, { height: 68, axis: false, unit: 'clones' })}
+            ${lineChart(clonePoints, { height: 84, axis: false, unit: 'clones' })}
           </div>`);
       }
 
       let note;
-      if (t.source === 'live') note = `Traffic is live from GitHub. 14-day totals: ${fmt(t.views14)} views${t.visitors14 != null ? `, ${fmt(t.visitors14)} visitors` : ''}, ${fmt(t.clones14)} clones${t.cloneVisitors14 != null ? `, ${fmt(t.cloneVisitors14)} unique cloners` : ''}.`;
-      else if (t.source === 'history') note = `Traffic collected ${fmtDate(t.at)}. 14-day totals: ${fmt(t.views14)} views${t.visitors14 != null ? `, ${fmt(t.visitors14)} visitors` : ''}, ${fmt(t.clones14)} clones${t.cloneVisitors14 != null ? `, ${fmt(t.cloneVisitors14)} unique cloners` : ''}.`;
+      if (t.source === 'history') note = `Traffic collected ${fmtDate(t.at)}. 14-day totals: ${fmt(t.views14)} views${t.visitors14 != null ? `, ${fmt(t.visitors14)} visitors` : ''}, ${fmt(t.clones14)} clones${t.cloneVisitors14 != null ? `, ${fmt(t.cloneVisitors14)} unique cloners` : ''}.`;
       else note = 'No traffic data for this repo yet.';
       parts.push(`<p class="muted small">${esc(note)}</p>`);
 
@@ -858,11 +718,8 @@
 
     function renderFooter() {
       const el = document.getElementById('footerNote');
-      const token = !!getToken();
-      const liveCount = Object.keys(state.live).length;
       let note = 'Data from the GitHub API. Not affiliated with GitHub.';
-      if (token && liveCount) note = `Traffic is live via your token. Data from the GitHub API. Not affiliated with GitHub.`;
-      else if (state.historyUpdatedAt) note = `Traffic collected ${fmtDate(state.historyUpdatedAt)}. Data from the GitHub API. Not affiliated with GitHub.`;
+      if (state.historyUpdatedAt) note = `Traffic collected ${fmtDate(state.historyUpdatedAt)}. Data from the GitHub API. Not affiliated with GitHub.`;
       el.textContent = note;
     }
 
@@ -891,35 +748,9 @@
       }
     }
 
-    const tokenDialog = document.getElementById('tokenDialog');
-    const tokenStatus = document.getElementById('tokenStatus');
-
-    function setTokenStatus(message, kind) {
-      tokenStatus.textContent = message;
-      tokenStatus.className = `status ${kind || 'muted'}`;
-    }
-
-    function openTokenDialog() {
-      if (!tokenDialog) return;
-      const input = document.getElementById('tokenInput');
-      input.value = '';
-      document.getElementById('tokenRemove').hidden = !getToken();
-      setTokenStatus(getToken() ? 'A token is connected on this device.' : '', 'muted');
-      if (typeof tokenDialog.showModal === 'function') tokenDialog.showModal();
-      else tokenDialog.setAttribute('open', '');
-      setTimeout(() => input.focus(), 50);
-    }
-
-    function closeTokenDialog() {
-      if (!tokenDialog) return;
-      if (typeof tokenDialog.close === 'function') tokenDialog.close();
-      else tokenDialog.removeAttribute('open');
-    }
-
     async function loadAll() {
       state.errors = [];
       state.loading = true;
-      const token = getToken();
       const profileTask = gh(`/users/${OWNER}`)
         .then((value) => { state.profile = value; })
         .catch((e) => state.errors.push(`Profile: ${e.message}`));
@@ -930,25 +761,12 @@
 
       await Promise.all([profileTask, reposTask, historyTask]);
 
-      if (token && state.repos.length) {
-        try {
-          await loadLiveTraffic();
-        } catch (e) {
-          state.errors.push(e.status === 401 ? 'Token was rejected. Connect a new token.' : `Live traffic: ${e.message}`);
-        }
-      }
-
       buildTraffic();
       state.loading = false;
       render();
     }
 
     document.addEventListener('click', (event) => {
-      const open = event.target.closest('[data-action="open-token"]');
-      if (open) { openTokenDialog(); return; }
-
-      if (event.target.closest('#tokenBtn')) { openTokenDialog(); return; }
-
       const trendBtn = event.target.closest('[data-trend]');
       if (trendBtn) {
         state.trendMetric = trendBtn.dataset.trend;
@@ -970,48 +788,6 @@
     document.getElementById('sortSelect').addEventListener('change', (event) => {
       state.sort = event.target.value;
       renderRepos();
-    });
-
-    document.getElementById('tokenCancel').addEventListener('click', closeTokenDialog);
-
-    document.getElementById('tokenRemove').addEventListener('click', async () => {
-      clearToken();
-      state.live = {};
-      closeTokenDialog();
-      await loadAll();
-    });
-
-    document.getElementById('tokenSave').addEventListener('click', async () => {
-      const input = document.getElementById('tokenInput');
-      const button = document.getElementById('tokenSave');
-      const raw = input.value.trim();
-      if (!raw) { setTokenStatus('Paste a token first.', 'err'); return; }
-      const remember = document.getElementById('tokenRemember').checked;
-      button.disabled = true;
-      setTokenStatus('Checking token…', 'muted');
-      try {
-        const res = await fetch('https://api.github.com/user', {
-          headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${raw}` },
-        });
-        if (!res.ok) {
-          throw new Error(res.status === 401 ? 'GitHub rejected this token.' : `GitHub returned ${res.status}.`);
-        }
-        saveToken(raw, remember);
-        input.value = '';
-        closeTokenDialog();
-        await loadAll();
-      } catch (err) {
-        setTokenStatus(err.message || 'Could not check the token.', 'err');
-      } finally {
-        button.disabled = false;
-      }
-    });
-
-    document.getElementById('tokenInput').addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        document.getElementById('tokenSave').click();
-      }
     });
 
     if ('serviceWorker' in navigator) {
