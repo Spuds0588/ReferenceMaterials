@@ -195,6 +195,42 @@
     .barrel span { display: block; height: 100%; background: #fff; border-radius: 999px; }
     .linkbtn { background: none; border: 0; padding: 0; color: #fff; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #555; font-size: 12px; cursor: pointer; }
 
+    /* Initial loader */
+    .loader {
+      position: fixed; inset: 0; z-index: 100;
+      background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      transition: opacity .45s ease, visibility .45s ease;
+    }
+    .loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loader-bars { display: flex; align-items: flex-end; gap: 5px; height: 30px; }
+    .loader-bars span {
+      width: 6px; height: 100%; border-radius: 2px; background: #fff;
+      transform-origin: bottom; transform: scaleY(.25);
+      animation: loaderPulse 1s ease-in-out infinite;
+    }
+    .loader-bars span:nth-child(2) { animation-delay: .15s; }
+    .loader-bars span:nth-child(3) { animation-delay: .3s; }
+    .loader-text {
+      font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+      animation: loaderFade 1.6s ease-in-out infinite;
+    }
+    @keyframes loaderPulse {
+      0%, 100% { transform: scaleY(.25); opacity: .55; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+    @keyframes loaderFade {
+      0%, 100% { opacity: .5; }
+      50% { opacity: 1; }
+    }
+    main { opacity: 0; transition: opacity .35s ease; }
+    body.ready main { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) {
+      .loader-bars span, .loader-text { animation: none; }
+      .loader-bars span { transform: scaleY(.7); opacity: .8; }
+      main { transition: none; }
+    }
+
     /* Footer */
     footer { padding: 30px 0 44px; color: var(--dim); font-size: 12px; }
     footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; }
@@ -216,8 +252,12 @@
     </div>
   </header>
 
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="loader-bars" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="loader-text">Loading traffic</div>
+  </div>
+
   <main class="wrap">
-    <p id="loading" class="muted section">Loading GitHub data…</p>
     <section id="profile" aria-label="GitHub profile"></section>
     <section id="overview" class="section" aria-label="Overview"></section>
     <section id="trend" aria-label="Traffic trend"></section>
@@ -745,7 +785,6 @@
     /* ---------- Render ---------- */
 
     function render() {
-      document.getElementById('loading').hidden = true;
       renderProfile();
       renderOverview();
       renderTrend();
@@ -753,6 +792,12 @@
       renderNotice();
       renderRepos();
       renderFooter();
+      document.body.classList.add('ready');
+      const loader = document.getElementById('loader');
+      loader.classList.add('done');
+      const remove = () => loader.remove();
+      loader.addEventListener('transitionend', remove, { once: true });
+      setTimeout(remove, 700);
     }
 
     function renderProfile() {
